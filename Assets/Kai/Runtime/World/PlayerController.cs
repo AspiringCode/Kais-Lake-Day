@@ -12,24 +12,45 @@ namespace LakeSafe.Kai
         [SerializeField, Min(0f)] private float speed = 4f;
         private Rigidbody2D body;
         private Vector2 input;
+        private InputAction fallbackMove;
+        private InputAction fallbackInteract;
 
         public event Action InteractionRequested;
 
-        private void Awake() => body = GetComponent<Rigidbody2D>();
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody2D>();
+            if (moveAction == null)
+            {
+                fallbackMove = new InputAction("Move", InputActionType.Value);
+                fallbackMove.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s").With("Left", "<Keyboard>/a").With("Right", "<Keyboard>/d");
+                fallbackMove.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/upArrow").With("Down", "<Keyboard>/downArrow").With("Left", "<Keyboard>/leftArrow").With("Right", "<Keyboard>/rightArrow");
+            }
+            if (interactAction == null)
+            {
+                fallbackInteract = new InputAction("Interact", InputActionType.Button, "<Keyboard>/space");
+                fallbackInteract.AddBinding("<Keyboard>/e");
+            }
+        }
         private void OnEnable()
         {
             moveAction?.action.Enable();
             interactAction?.action.Enable();
+            fallbackMove?.Enable();
+            fallbackInteract?.Enable();
         }
         private void OnDisable()
         {
             moveAction?.action.Disable();
             interactAction?.action.Disable();
+            fallbackMove?.Disable();
+            fallbackInteract?.Disable();
         }
         private void Update()
         {
-            input = moveAction == null ? Vector2.zero : moveAction.action.ReadValue<Vector2>();
-            if (interactAction != null && interactAction.action.WasPressedThisFrame()) RequestInteraction();
+            input = moveAction == null ? fallbackMove.ReadValue<Vector2>() : moveAction.action.ReadValue<Vector2>();
+            var pressed = interactAction == null ? fallbackInteract.WasPressedThisFrame() : interactAction.action.WasPressedThisFrame();
+            if (pressed) RequestInteraction();
         }
         private void FixedUpdate() => body.linearVelocity = TopDownMotor.CalculateVelocity(input, speed);
 

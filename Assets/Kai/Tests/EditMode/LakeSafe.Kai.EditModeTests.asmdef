@@ -2,7 +2,8 @@
   "name": "LakeSafe.Kai.EditModeTests",
   "rootNamespace": "LakeSafe.Kai.Tests",
   "references": [
-    "LakeSafe.Kai.Runtime"
+    "LakeSafe.Kai.Runtime",
+    "LakeSafe.Kai.Editor"
   ],
   "includePlatforms": [
     "Editor"

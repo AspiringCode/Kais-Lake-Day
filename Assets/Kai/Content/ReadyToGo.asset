@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 488eae21bc635ee4cace570c372b2858, type: 3}
+  m_Name: ReadyToGo
+  m_EditorClassIdentifier: 
+  chapterId: ready-to-go
+  chapterTitle: Ready to Go
+  beats:
+  - id: jacket-fit
+    prompt: Which life jacket is ready for the lake?
+    choices:
+    - id: snug
+      label: The snug, buckled life jacket
+      isCorrect: 1
+      feedback: Yes. Snug and buckled keeps it in place.
+    - id: loose
+      label: The loose life jacket
+      isCorrect: 0
+      feedback: 'Try again: a life jacket should be snug and buckled.'
