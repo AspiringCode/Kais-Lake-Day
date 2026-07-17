@@ -2,7 +2,9 @@
   "name": "LakeSafe.Kai.Runtime",
   "rootNamespace": "LakeSafe.Kai",
   "references": [
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "Unity.TextMeshPro",
+    "Unity.ugui"
   ],
   "autoReferenced": true
 }

@@ -20,7 +20,10 @@ namespace LakeSafe.Kai
             coordinator = null;
         }
 
-        private void Awake() => EnsureCoordinator();
+        private void Awake()
+        {
+            if (chapters != null && chapters.Length > 0) EnsureCoordinator();
+        }
 
         public void Begin(string chapterId)
         {

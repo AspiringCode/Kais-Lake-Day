@@ -1,0 +1,10 @@
+{
+  "name": "LakeSafe.Kai.PlayModeTests",
+  "rootNamespace": "LakeSafe.Kai.Tests",
+  "references": [
+    "LakeSafe.Kai.Runtime"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
