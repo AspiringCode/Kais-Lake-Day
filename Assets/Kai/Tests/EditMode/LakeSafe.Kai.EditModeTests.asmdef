@@ -1,0 +1,13 @@
+{
+  "name": "LakeSafe.Kai.EditModeTests",
+  "rootNamespace": "LakeSafe.Kai.Tests",
+  "references": [
+    "LakeSafe.Kai.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

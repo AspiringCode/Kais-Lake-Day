@@ -1,0 +1,8 @@
+{
+  "name": "LakeSafe.Kai.Runtime",
+  "rootNamespace": "LakeSafe.Kai",
+  "references": [
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true
+}
