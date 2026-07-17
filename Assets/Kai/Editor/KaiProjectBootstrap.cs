@@ -41,7 +41,14 @@ namespace LakeSafe.Kai.Editor
                     Choice("throw-ring", "Throw the floating ring", true, "Exactly. Throw flotation and stay on shore."),
                     Choice("swim-out", "Swim out to the person", false, "Do not enter the water. Throw flotation from shore."))
             });
-            CreateScene(new[] { ready, eyes, help });
+            if (!File.Exists(ScenePath))
+            {
+                CreateScene(new[] { ready, eyes, help });
+            }
+            else
+            {
+                EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            }
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
