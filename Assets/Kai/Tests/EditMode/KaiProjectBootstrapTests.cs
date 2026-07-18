@@ -26,6 +26,7 @@ namespace LakeSafe.Kai.Tests
             Assert.That(scene.GetRootGameObjects().Select(root => root.name), Does.Contain("Story"));
             Assert.That(scene.GetRootGameObjects().Select(root => root.name), Does.Contain("UI"));
             Assert.That(Object.FindObjectsByType<InteractionZone>(FindObjectsSortMode.None), Has.Length.EqualTo(3));
+            Assert.That(Object.FindFirstObjectByType<CameraFollow>(), Is.Not.Null);
         }
     }
 }

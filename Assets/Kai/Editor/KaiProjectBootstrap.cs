@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -49,6 +50,7 @@ namespace LakeSafe.Kai.Editor
             {
                 EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             }
+            EnsureCameraFollow();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -116,6 +118,22 @@ namespace LakeSafe.Kai.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             PlayerSettings.companyName = "LakeSafe Initiative";
             PlayerSettings.productName = "Kai's Lake Day";
+        }
+
+        private static void EnsureCameraFollow()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            var roots = scene.GetRootGameObjects();
+            var player = roots.Single(root => root.name == "Player");
+            var world = roots.Single(root => root.name == "World");
+            var camera = world.GetComponentInChildren<Camera>();
+            var follow = camera.GetComponent<CameraFollow>();
+            if (follow == null)
+            {
+                follow = camera.gameObject.AddComponent<CameraFollow>();
+            }
+            follow.Configure(player.transform, new Vector3(0f, 0f, -10f));
+            EditorSceneManager.SaveScene(scene, ScenePath);
         }
 
         private static GameObject CreateQuad(string name, Transform parent, Vector3 position, Vector3 scale, Color color)
