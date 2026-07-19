@@ -28,5 +28,28 @@ namespace LakeSafe.Kai.Tests
             Object.DestroyImmediate(cameraObject);
             Object.DestroyImmediate(targetObject);
         }
+
+        [Test]
+        public void CalculatePositionClampsViewportInsideWorldBounds()
+        {
+            var result = CameraFollow.CalculatePosition(
+                new Vector3(100f, -100f, 0f), new Vector3(0f, 0f, -10f),
+                new Rect(-22f, -14f, 44f, 28f), 6f, 16f / 9f);
+
+            Assert.That(result.x, Is.EqualTo(22f - 6f * 16f / 9f).Within(0.001f));
+            Assert.That(result.y, Is.EqualTo(-8f).Within(0.001f));
+            Assert.That(result.z, Is.EqualTo(-10f));
+        }
+
+        [Test]
+        public void CalculatePositionCentersAxisWhenViewportIsLargerThanBounds()
+        {
+            var result = CameraFollow.CalculatePosition(
+                new Vector3(10f, 10f, 0f), new Vector3(0f, 0f, -10f),
+                new Rect(-4f, -3f, 8f, 6f), 6f, 2f);
+
+            Assert.That(result.x, Is.EqualTo(0f));
+            Assert.That(result.y, Is.EqualTo(0f));
+        }
     }
 }
