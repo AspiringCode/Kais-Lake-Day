@@ -13,7 +13,7 @@ namespace LakeSafe.Kai.Tests
             var directorObject = new GameObject("Director");
             var director = directorObject.AddComponent<StoryDirector>();
             var asset = ScriptableObject.CreateInstance<StoryChapterAsset>();
-            asset.Configure("ready", "Ready", new[]
+            asset.Configure("ready-to-go", "Ready", new[]
             {
                 new StoryChapterAsset.BeatData("fit", "Choose", new[]
                 {
@@ -22,6 +22,15 @@ namespace LakeSafe.Kai.Tests
                 })
             });
             director.Configure(new[] { asset });
+
+            var viewObject = new GameObject("View");
+            var view = viewObject.AddComponent<LandmarkView>();
+            var glow = new GameObject("Glow");
+            var check = new GameObject("Check");
+            view.Configure("ready-to-go", glow, check);
+            var guideObject = new GameObject("Guide");
+            var guide = guideObject.AddComponent<LandmarkGuide>();
+            guide.Configure(director, new[] { "ready-to-go" }, new[] { view });
 
             var player = new GameObject("Player");
             player.AddComponent<Rigidbody2D>().gravityScale = 0f;
@@ -32,17 +41,31 @@ namespace LakeSafe.Kai.Tests
             var collider = zoneObject.AddComponent<BoxCollider2D>();
             collider.isTrigger = true;
             var zone = zoneObject.AddComponent<InteractionZone>();
-            zone.Configure(director, "ready");
+            var anchor = new GameObject("Anchor").transform;
+            var prompt = new GameObject("Prompt");
+            zone.Configure(guide, "ready-to-go", anchor, prompt);
 
             Assert.That(zone.TryInteract(), Is.False);
+            Assert.That(prompt.activeSelf, Is.False);
             player.transform.position = zoneObject.transform.position;
             yield return new WaitForFixedUpdate();
+            Assert.That(prompt.activeSelf, Is.True);
             Assert.That(zone.TryInteract(), Is.True);
+
+            player.transform.position = Vector3.one * 10f;
+            yield return new WaitForFixedUpdate();
+            Assert.That(prompt.activeSelf, Is.False);
 
             Object.Destroy(player);
             Object.Destroy(zoneObject);
             Object.Destroy(directorObject);
             Object.Destroy(asset);
+            Object.Destroy(viewObject);
+            Object.Destroy(glow);
+            Object.Destroy(check);
+            Object.Destroy(guideObject);
+            Object.Destroy(anchor.gameObject);
+            Object.Destroy(prompt);
         }
     }
 }
