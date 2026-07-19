@@ -1,0 +1,338 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace LakeSafe.Kai.Tests
+{
+    public sealed class StoryBubblePresenterPlayModeTests
+    {
+        private readonly List<UnityEngine.Object> createdObjects = new List<UnityEngine.Object>();
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            for (var index = createdObjects.Count - 1; index >= 0; index--)
+            {
+                if (createdObjects[index] != null) UnityEngine.Object.Destroy(createdObjects[index]);
+            }
+
+            createdObjects.Clear();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator LessonChoicesFeedbackContinuationAndBadgeUseOneControlLock()
+        {
+            var fixture = CreateFixture(new[] { "ready-to-go" });
+            fixture.Anchor.position = new Vector3(1000f, 1000f, 0f);
+
+            Assert.That(fixture.Guide.TryInteract("ready-to-go", fixture.Anchor), Is.True);
+            yield return null;
+
+            Assert.That(fixture.Bubble.gameObject.activeSelf, Is.True);
+            Assert.That(fixture.Player.ControlsEnabled, Is.False);
+            Assert.That(Text(fixture.Caption), Is.EqualTo("Which jacket fit is safest?"));
+            Assert.That(fixture.ChoiceContainer.gameObject.activeSelf, Is.True);
+            Assert.That(ActiveChildCount(fixture.ChoiceContainer), Is.EqualTo(2));
+            AssertBubbleIsInsideCanvas(fixture);
+
+            fixture.Director.Submit("loose");
+
+            Assert.That(fixture.ChoiceContainer.gameObject.activeSelf, Is.False);
+            Assert.That(fixture.ActionButton.gameObject.activeSelf, Is.True);
+            Assert.That(Text(fixture.ActionLabel), Is.EqualTo("Try Again"));
+            Assert.That(Text(fixture.Caption), Is.EqualTo("Choose a snug fit."));
+
+            fixture.Presenter.ActivateAction();
+            yield return null;
+
+            Assert.That(fixture.ChoiceContainer.gameObject.activeSelf, Is.True);
+            Assert.That(ActiveChildCount(fixture.ChoiceContainer), Is.EqualTo(2));
+            Assert.That(fixture.ActionButton.gameObject.activeSelf, Is.False);
+            Assert.That(Text(fixture.Caption), Is.EqualTo("Which jacket fit is safest?"));
+
+            fixture.Director.Submit("snug");
+
+            Assert.That(fixture.ChoiceContainer.gameObject.activeSelf, Is.False);
+            Assert.That(Text(fixture.ActionLabel), Is.EqualTo("Continue"));
+
+            fixture.Presenter.ActivateAction();
+
+            Assert.That(fixture.Bubble.gameObject.activeSelf, Is.False);
+            Assert.That(fixture.BadgeContent.activeSelf, Is.True);
+            Assert.That(fixture.Player.ControlsEnabled, Is.False);
+
+            fixture.Badge.Dismiss();
+
+            Assert.That(fixture.BadgeContent.activeSelf, Is.False);
+            Assert.That(fixture.Player.ControlsEnabled, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator WaitingLandmarkReminderDismissesThroughActionButton()
+        {
+            var fixture = CreateFixture(new[] { "ready-to-go", "eyes-up" });
+
+            Assert.That(fixture.Guide.TryInteract("eyes-up", fixture.Anchor), Is.False);
+            yield return null;
+
+            Assert.That(fixture.Bubble.gameObject.activeSelf, Is.True);
+            Assert.That(fixture.Player.ControlsEnabled, Is.False);
+            Assert.That(Text(fixture.Caption), Is.EqualTo("Let's check our life jacket at the dock first."));
+            Assert.That(fixture.ChoiceContainer.gameObject.activeSelf, Is.False);
+            Assert.That(Text(fixture.ActionLabel), Is.EqualTo("Continue"));
+
+            fixture.Presenter.ActivateAction();
+
+            Assert.That(fixture.Bubble.gameObject.activeSelf, Is.False);
+            Assert.That(fixture.Player.ControlsEnabled, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator ConfigureRejectsEveryMissingRequiredReference()
+        {
+            var fixture = CreateFixture(new[] { "ready-to-go" });
+            var references = new object[]
+            {
+                fixture.Director,
+                fixture.Guide,
+                fixture.Player,
+                fixture.Camera,
+                fixture.Canvas,
+                fixture.Bubble,
+                fixture.Dialogue,
+                fixture.Choices,
+                fixture.ActionButton,
+                fixture.ActionLabel,
+                fixture.Badge
+            };
+
+            for (var index = 0; index < references.Length; index++)
+            {
+                var missingReferences = (object[])references.Clone();
+                missingReferences[index] = null;
+                Assert.That(
+                    () => Invoke(fixture.Presenter, "Configure", missingReferences),
+                    Throws.TypeOf<TargetInvocationException>()
+                        .With.InnerException.TypeOf<ArgumentNullException>(),
+                    $"Reference at Configure position {index} should be required.");
+            }
+
+            yield return null;
+        }
+
+        private Fixture CreateFixture(string[] chapterOrder)
+        {
+            var asset = ScriptableObject.CreateInstance<StoryChapterAsset>();
+            createdObjects.Add(asset);
+            asset.Configure("ready-to-go", "Ready to Go", new[]
+            {
+                new StoryChapterAsset.BeatData("fit", "Which jacket fit is safest?", new[]
+                {
+                    new StoryChapterAsset.ChoiceData("snug", "Snug", true, "Great fit."),
+                    new StoryChapterAsset.ChoiceData("loose", "Loose", false, "Choose a snug fit.")
+                })
+            });
+
+            var director = CreateGameObject("Director").AddComponent<StoryDirector>();
+            director.Configure(new[] { asset });
+            var guide = CreateGameObject("Guide").AddComponent<LandmarkGuide>();
+            guide.Configure(director, chapterOrder, Array.Empty<LandmarkView>());
+
+            var playerObject = CreateGameObject("Player");
+            playerObject.AddComponent<Rigidbody2D>().gravityScale = 0f;
+            var player = playerObject.AddComponent<PlayerController>();
+
+            var camera = CreateGameObject("Camera").AddComponent<Camera>();
+            camera.orthographic = true;
+            camera.transform.position = new Vector3(0f, 0f, -10f);
+
+            var canvasObject = CreateRectGameObject("Canvas");
+            var canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+
+            var bubbleObject = CreateRectGameObject("Bubble");
+            var bubble = bubbleObject.GetComponent<RectTransform>();
+            bubble.SetParent(canvasObject.transform, false);
+            bubble.sizeDelta = new Vector2(400f, 200f);
+            bubbleObject.SetActive(false);
+
+            var caption = CreateText(bubble, "Caption");
+            var dialogue = CreateGameObject("Dialogue").AddComponent<DialoguePanel>();
+            dialogue.transform.SetParent(bubble, false);
+            Invoke(dialogue, "Configure", director, caption, null);
+
+            var choiceObject = CreateGameObject("Choices");
+            choiceObject.transform.SetParent(bubble, false);
+            var choices = choiceObject.AddComponent<ChoicePanel>();
+            var choiceContainer = CreateGameObject("Choice Container").transform;
+            choiceContainer.SetParent(choiceObject.transform, false);
+            var choicePrefab = CreateButton("Choice Prefab", out _);
+            choicePrefab.gameObject.SetActive(false);
+            choices.Configure(director, choicePrefab, choiceContainer);
+
+            var actionButton = CreateButton("Action", out var actionLabel);
+            actionButton.transform.SetParent(bubble, false);
+            actionButton.gameObject.SetActive(false);
+
+            var badgeObject = CreateGameObject("Badge");
+            var badge = badgeObject.AddComponent<BadgeScreen>();
+            var badgeContent = CreateGameObject("Badge Content");
+            badgeContent.transform.SetParent(canvasObject.transform, false);
+            badge.Configure(badgeContent, player);
+
+            var presenterObject = CreateGameObject("Presenter");
+            presenterObject.SetActive(false);
+            var presenter = presenterObject.AddComponent<StoryBubblePresenter>();
+            Invoke(
+                presenter,
+                "Configure",
+                director,
+                guide,
+                player,
+                camera,
+                canvas,
+                bubble,
+                dialogue,
+                choices,
+                actionButton,
+                actionLabel,
+                badge);
+            presenterObject.SetActive(true);
+
+            var anchor = CreateGameObject("Anchor").transform;
+            Canvas.ForceUpdateCanvases();
+            return new Fixture(
+                director,
+                guide,
+                player,
+                camera,
+                canvas,
+                bubble,
+                caption,
+                dialogue,
+                choices,
+                choiceContainer,
+                actionButton,
+                actionLabel,
+                badge,
+                badgeContent,
+                presenter,
+                anchor);
+        }
+
+        private Button CreateButton(string name, out Component label)
+        {
+            var buttonObject = CreateRectGameObject(name);
+            var button = buttonObject.AddComponent<Button>();
+            label = CreateText(buttonObject.transform, "Label");
+            return button;
+        }
+
+        private Component CreateText(Transform parent, string name)
+        {
+            var textType = Type.GetType("TMPro.TextMeshProUGUI, Unity.TextMeshPro", true);
+            var textObject = CreateRectGameObject(name);
+            textObject.transform.SetParent(parent, false);
+            return textObject.AddComponent(textType);
+        }
+
+        private GameObject CreateGameObject(string name)
+        {
+            var gameObject = new GameObject(name);
+            createdObjects.Add(gameObject);
+            return gameObject;
+        }
+
+        private GameObject CreateRectGameObject(string name)
+        {
+            var gameObject = new GameObject(name, typeof(RectTransform));
+            createdObjects.Add(gameObject);
+            return gameObject;
+        }
+
+        private static void Invoke(object target, string methodName, params object[] arguments)
+        {
+            target.GetType()
+                .GetMethod(methodName, BindingFlags.Instance | BindingFlags.Public)
+                ?.Invoke(target, arguments);
+        }
+
+        private static string Text(Component component) =>
+            (string)component.GetType().GetProperty("text")?.GetValue(component);
+
+        private static int ActiveChildCount(Transform parent) =>
+            parent.Cast<Transform>().Count(child => child.gameObject.activeSelf);
+
+        private static void AssertBubbleIsInsideCanvas(Fixture fixture)
+        {
+            var canvasRect = (RectTransform)fixture.Canvas.transform;
+            var horizontalLimit = Mathf.Max(0f, (canvasRect.rect.width - fixture.Bubble.rect.width) * 0.5f - 20f);
+            var verticalLimit = Mathf.Max(0f, (canvasRect.rect.height - fixture.Bubble.rect.height) * 0.5f - 20f);
+            Assert.That(Mathf.Abs(fixture.Bubble.anchoredPosition.x), Is.LessThanOrEqualTo(horizontalLimit + 0.01f));
+            Assert.That(Mathf.Abs(fixture.Bubble.anchoredPosition.y), Is.LessThanOrEqualTo(verticalLimit + 0.01f));
+        }
+
+        private sealed class Fixture
+        {
+            public Fixture(
+                StoryDirector director,
+                LandmarkGuide guide,
+                PlayerController player,
+                Camera camera,
+                Canvas canvas,
+                RectTransform bubble,
+                Component caption,
+                DialoguePanel dialogue,
+                ChoicePanel choices,
+                Transform choiceContainer,
+                Button actionButton,
+                Component actionLabel,
+                BadgeScreen badge,
+                GameObject badgeContent,
+                StoryBubblePresenter presenter,
+                Transform anchor)
+            {
+                Director = director;
+                Guide = guide;
+                Player = player;
+                Camera = camera;
+                Canvas = canvas;
+                Bubble = bubble;
+                Caption = caption;
+                Dialogue = dialogue;
+                Choices = choices;
+                ChoiceContainer = choiceContainer;
+                ActionButton = actionButton;
+                ActionLabel = actionLabel;
+                Badge = badge;
+                BadgeContent = badgeContent;
+                Presenter = presenter;
+                Anchor = anchor;
+            }
+
+            public StoryDirector Director { get; }
+            public LandmarkGuide Guide { get; }
+            public PlayerController Player { get; }
+            public Camera Camera { get; }
+            public Canvas Canvas { get; }
+            public RectTransform Bubble { get; }
+            public Component Caption { get; }
+            public DialoguePanel Dialogue { get; }
+            public ChoicePanel Choices { get; }
+            public Transform ChoiceContainer { get; }
+            public Button ActionButton { get; }
+            public Component ActionLabel { get; }
+            public BadgeScreen Badge { get; }
+            public GameObject BadgeContent { get; }
+            public StoryBubblePresenter Presenter { get; }
+            public Transform Anchor { get; }
+        }
+    }
+}

@@ -1,14 +1,34 @@
+using System;
 using UnityEngine;
 
 namespace LakeSafe.Kai
 {
     public sealed class BadgeScreen : MonoBehaviour
     {
-        [SerializeField] private StoryDirector director;
         [SerializeField] private GameObject content;
-        private void OnEnable() { if (director != null) director.CampaignCompleted += Show; }
-        private void OnDisable() { if (director != null) director.CampaignCompleted -= Show; }
-        public void Configure(StoryDirector storyDirector, GameObject badgeContent) { director = storyDirector; content = badgeContent; if (content != null) content.SetActive(false); }
-        public void Show() { if (content != null) content.SetActive(true); }
+        [SerializeField] private PlayerController player;
+
+        public void Configure(GameObject badgeContent, PlayerController playerController)
+        {
+            content = badgeContent != null
+                ? badgeContent
+                : throw new ArgumentNullException(nameof(badgeContent));
+            player = playerController != null
+                ? playerController
+                : throw new ArgumentNullException(nameof(playerController));
+            content.SetActive(false);
+        }
+
+        public void Show()
+        {
+            if (content != null) content.SetActive(true);
+            if (player != null) player.SetControlsEnabled(false);
+        }
+
+        public void Dismiss()
+        {
+            if (content != null) content.SetActive(false);
+            if (player != null) player.SetControlsEnabled(true);
+        }
     }
 }

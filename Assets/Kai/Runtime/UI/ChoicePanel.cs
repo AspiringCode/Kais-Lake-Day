@@ -24,18 +24,34 @@ namespace LakeSafe.Kai
 
         public void Present(StoryBeat beat)
         {
-            foreach (var button in buttons) Destroy(button.gameObject);
-            buttons.Clear();
+            Clear();
             if (buttonPrefab == null || container == null) return;
+            SetVisible(true);
             foreach (var choice in beat.Choices)
             {
                 var id = choice.Id;
                 var button = Instantiate(buttonPrefab, container);
+                button.gameObject.SetActive(true);
                 var label = button.GetComponentInChildren<TMP_Text>();
                 if (label != null) label.text = choice.Label;
                 button.onClick.AddListener(() => director.Submit(id));
                 buttons.Add(button);
             }
+        }
+
+        public void Clear()
+        {
+            foreach (var button in buttons)
+            {
+                if (button != null) Destroy(button.gameObject);
+            }
+
+            buttons.Clear();
+        }
+
+        public void SetVisible(bool visible)
+        {
+            if (container != null) container.gameObject.SetActive(visible);
         }
     }
 }
