@@ -30,9 +30,12 @@ namespace LakeSafe.Kai.Tests
         public IEnumerator LessonChoicesFeedbackContinuationAndBadgeUseOneControlLock()
         {
             var fixture = CreateFixture(new[] { "ready-to-go" });
+            var initialBubblePosition = new Vector2(-137f, -83f);
+            fixture.Bubble.anchoredPosition = initialBubblePosition;
             fixture.Anchor.position = new Vector3(1000f, 1000f, 0f);
 
             Assert.That(fixture.Guide.TryInteract("ready-to-go", fixture.Anchor), Is.True);
+            Canvas.ForceUpdateCanvases();
             yield return null;
 
             Assert.That(fixture.Bubble.gameObject.activeSelf, Is.True);
@@ -40,7 +43,7 @@ namespace LakeSafe.Kai.Tests
             Assert.That(Text(fixture.Caption), Is.EqualTo("Which jacket fit is safest?"));
             Assert.That(fixture.ChoiceContainer.gameObject.activeSelf, Is.True);
             Assert.That(ActiveChildCount(fixture.ChoiceContainer), Is.EqualTo(2));
-            AssertBubbleIsInsideCanvas(fixture);
+            AssertBubbleMovedAndClampedAtTopRight(fixture, initialBubblePosition);
 
             fixture.Director.Submit("loose");
 
@@ -72,6 +75,100 @@ namespace LakeSafe.Kai.Tests
 
             Assert.That(fixture.BadgeContent.activeSelf, Is.False);
             Assert.That(fixture.Player.ControlsEnabled, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator ContinueAfterCorrectNonFinalBeatPresentsNextBeat()
+        {
+            var fixture = CreateFixture(new[] { "ready-to-go" });
+            fixture.Director.Configure(new[]
+            {
+                CreateChapter(
+                    "ready-to-go",
+                    new StoryChapterAsset.BeatData("first", "First prompt", new[]
+                    {
+                        new StoryChapterAsset.ChoiceData("first-correct", "First correct", true, "Keep going.")
+                    }),
+                    new StoryChapterAsset.BeatData("second", "Second prompt", new[]
+                    {
+                        new StoryChapterAsset.ChoiceData("second-correct", "Second correct", true, "Finished.")
+                    }))
+            });
+
+            Assert.That(fixture.Guide.TryInteract("ready-to-go", fixture.Anchor), Is.True);
+            yield return null;
+
+            fixture.Director.Submit("first-correct");
+
+            Assert.That(Text(fixture.ActionLabel), Is.EqualTo("Continue"));
+            Assert.That(fixture.ActionButton.gameObject.activeSelf, Is.True);
+
+            fixture.Presenter.ActivateAction();
+            yield return null;
+
+            Assert.That(fixture.Bubble.gameObject.activeSelf, Is.True);
+            Assert.That(fixture.Player.ControlsEnabled, Is.False);
+            Assert.That(Text(fixture.Caption), Is.EqualTo("Second prompt"));
+            Assert.That(fixture.ActionButton.gameObject.activeSelf, Is.False);
+            Assert.That(fixture.ChoiceContainer.gameObject.activeSelf, Is.True);
+            Assert.That(ActiveChildCount(fixture.ChoiceContainer), Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator ContinueAfterCompletedNonFinalChapterClosesBubbleAndClearsChoices()
+        {
+            var fixture = CreateFixture(new[] { "ready-to-go", "eyes-up" });
+            fixture.Director.Configure(new[]
+            {
+                CreateChapter(
+                    "ready-to-go",
+                    new StoryChapterAsset.BeatData("ready", "Ready prompt", new[]
+                    {
+                        new StoryChapterAsset.ChoiceData("ready-correct", "Ready correct", true, "Ready complete.")
+                    })),
+                CreateChapter(
+                    "eyes-up",
+                    new StoryChapterAsset.BeatData("eyes", "Eyes prompt", new[]
+                    {
+                        new StoryChapterAsset.ChoiceData("eyes-correct", "Eyes correct", true, "Eyes complete.")
+                    }))
+            });
+
+            Assert.That(fixture.Guide.TryInteract("ready-to-go", fixture.Anchor), Is.True);
+            yield return null;
+            Assert.That(ActiveChildCount(fixture.ChoiceContainer), Is.EqualTo(1));
+
+            fixture.Director.Submit("ready-correct");
+            fixture.Presenter.ActivateAction();
+            yield return null;
+
+            Assert.That(fixture.Bubble.gameObject.activeSelf, Is.False);
+            Assert.That(fixture.Player.ControlsEnabled, Is.True);
+            Assert.That(fixture.BadgeContent.activeSelf, Is.False);
+            Assert.That(fixture.ChoiceContainer.childCount, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator PresenterReenableDoesNotDuplicateActionButtonHandling()
+        {
+            var fixture = CreateFixture(new[] { "ready-to-go" });
+            Assert.That(fixture.Guide.TryInteract("ready-to-go", fixture.Anchor), Is.True);
+            yield return null;
+            fixture.Director.Submit("loose");
+
+            fixture.Presenter.enabled = false;
+            fixture.Presenter.enabled = true;
+            fixture.Presenter.enabled = false;
+            fixture.Presenter.enabled = true;
+            var beatPresentations = 0;
+            fixture.Director.BeatPresented += _ => beatPresentations++;
+
+            fixture.ActionButton.onClick.Invoke();
+            yield return null;
+
+            Assert.That(beatPresentations, Is.EqualTo(1));
+            Assert.That(Text(fixture.Caption), Is.EqualTo("Which jacket fit is safest?"));
+            Assert.That(ActiveChildCount(fixture.ChoiceContainer), Is.EqualTo(2));
         }
 
         [UnityTest]
@@ -129,16 +226,13 @@ namespace LakeSafe.Kai.Tests
 
         private Fixture CreateFixture(string[] chapterOrder)
         {
-            var asset = ScriptableObject.CreateInstance<StoryChapterAsset>();
-            createdObjects.Add(asset);
-            asset.Configure("ready-to-go", "Ready to Go", new[]
-            {
+            var asset = CreateChapter(
+                "ready-to-go",
                 new StoryChapterAsset.BeatData("fit", "Which jacket fit is safest?", new[]
                 {
                     new StoryChapterAsset.ChoiceData("snug", "Snug", true, "Great fit."),
                     new StoryChapterAsset.ChoiceData("loose", "Loose", false, "Choose a snug fit.")
-                })
-            });
+                }));
 
             var director = CreateGameObject("Director").AddComponent<StoryDirector>();
             director.Configure(new[] { asset });
@@ -227,6 +321,16 @@ namespace LakeSafe.Kai.Tests
                 anchor);
         }
 
+        private StoryChapterAsset CreateChapter(
+            string chapterId,
+            params StoryChapterAsset.BeatData[] beats)
+        {
+            var asset = ScriptableObject.CreateInstance<StoryChapterAsset>();
+            createdObjects.Add(asset);
+            asset.Configure(chapterId, chapterId, beats);
+            return asset;
+        }
+
         private Button CreateButton(string name, out Component label)
         {
             var buttonObject = CreateRectGameObject(name);
@@ -270,13 +374,16 @@ namespace LakeSafe.Kai.Tests
         private static int ActiveChildCount(Transform parent) =>
             parent.Cast<Transform>().Count(child => child.gameObject.activeSelf);
 
-        private static void AssertBubbleIsInsideCanvas(Fixture fixture)
+        private static void AssertBubbleMovedAndClampedAtTopRight(
+            Fixture fixture,
+            Vector2 initialPosition)
         {
             var canvasRect = (RectTransform)fixture.Canvas.transform;
             var horizontalLimit = Mathf.Max(0f, (canvasRect.rect.width - fixture.Bubble.rect.width) * 0.5f - 20f);
             var verticalLimit = Mathf.Max(0f, (canvasRect.rect.height - fixture.Bubble.rect.height) * 0.5f - 20f);
-            Assert.That(Mathf.Abs(fixture.Bubble.anchoredPosition.x), Is.LessThanOrEqualTo(horizontalLimit + 0.01f));
-            Assert.That(Mathf.Abs(fixture.Bubble.anchoredPosition.y), Is.LessThanOrEqualTo(verticalLimit + 0.01f));
+            Assert.That(fixture.Bubble.anchoredPosition, Is.Not.EqualTo(initialPosition));
+            Assert.That(fixture.Bubble.anchoredPosition.x, Is.EqualTo(horizontalLimit).Within(0.01f));
+            Assert.That(fixture.Bubble.anchoredPosition.y, Is.EqualTo(verticalLimit).Within(0.01f));
         }
 
         private sealed class Fixture
