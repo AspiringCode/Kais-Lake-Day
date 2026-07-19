@@ -12,10 +12,12 @@ namespace LakeSafe.Kai
         [SerializeField, Min(0f)] private float speed = 4f;
         private Rigidbody2D body;
         private Vector2 input;
+        private bool controlsEnabled = true;
         private InputAction fallbackMove;
         private InputAction fallbackInteract;
 
         public event Action InteractionRequested;
+        public bool ControlsEnabled => controlsEnabled;
 
         private void Awake()
         {
@@ -48,12 +50,34 @@ namespace LakeSafe.Kai
         }
         private void Update()
         {
+            if (!controlsEnabled)
+            {
+                input = Vector2.zero;
+                return;
+            }
+
             input = moveAction == null ? fallbackMove.ReadValue<Vector2>() : moveAction.action.ReadValue<Vector2>();
             var pressed = interactAction == null ? fallbackInteract.WasPressedThisFrame() : interactAction.action.WasPressedThisFrame();
             if (pressed) RequestInteraction();
         }
-        private void FixedUpdate() => body.linearVelocity = TopDownMotor.CalculateVelocity(input, speed);
+        private void FixedUpdate()
+        {
+            body.linearVelocity = controlsEnabled ? TopDownMotor.CalculateVelocity(input, speed) : Vector2.zero;
+        }
 
-        public void RequestInteraction() => InteractionRequested?.Invoke();
+        public void SetControlsEnabled(bool enabled)
+        {
+            controlsEnabled = enabled;
+            if (enabled) return;
+
+            input = Vector2.zero;
+            if (body == null) body = GetComponent<Rigidbody2D>();
+            if (body != null) body.linearVelocity = Vector2.zero;
+        }
+
+        public void RequestInteraction()
+        {
+            if (controlsEnabled) InteractionRequested?.Invoke();
+        }
     }
 }
