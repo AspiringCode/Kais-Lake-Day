@@ -11,8 +11,33 @@ namespace LakeSafe.Kai
 
         public event Action<StoryBeat> BeatPresented;
         public event Action<string> FeedbackPresented;
+        public event Action<StoryResult> ChoiceResolved;
         public event Action<string> ChapterCompleted;
         public event Action CampaignCompleted;
+
+        public bool HasActiveChapter
+        {
+            get
+            {
+                EnsureCoordinator();
+                return coordinator.HasActiveChapter;
+            }
+        }
+
+        public string ActiveChapterId
+        {
+            get
+            {
+                EnsureCoordinator();
+                return coordinator.ActiveChapterId;
+            }
+        }
+
+        public bool IsComplete(string chapterId)
+        {
+            EnsureCoordinator();
+            return coordinator.IsComplete(chapterId);
+        }
 
         public void Configure(StoryChapterAsset[] assets)
         {
@@ -38,15 +63,18 @@ namespace LakeSafe.Kai
             var activeChapter = coordinator.ActiveChapterId;
             var result = coordinator.Submit(choiceId);
             FeedbackPresented?.Invoke(result.Feedback);
+            ChoiceResolved?.Invoke(result);
             if (result.ChapterCompleted)
             {
                 ChapterCompleted?.Invoke(activeChapter);
                 if (coordinator.AllComplete) CampaignCompleted?.Invoke();
             }
-            else if (result.WasCorrect)
-            {
-                BeatPresented?.Invoke(coordinator.ActiveBeat);
-            }
+        }
+
+        public void Continue()
+        {
+            EnsureCoordinator();
+            if (coordinator.HasActiveChapter) BeatPresented?.Invoke(coordinator.ActiveBeat);
         }
 
         private void EnsureCoordinator()

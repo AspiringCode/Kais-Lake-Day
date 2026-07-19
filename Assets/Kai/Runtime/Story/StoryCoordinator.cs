@@ -28,6 +28,8 @@ namespace LakeSafe.Kai
         public StoryBeat ActiveBeat => session?.CurrentBeat;
         public bool AllComplete => progress.AllComplete;
 
+        public bool IsComplete(string chapterId) => progress.IsComplete(chapterId);
+
         public void Begin(string chapterId)
         {
             if (HasActiveChapter) throw new InvalidOperationException("Another chapter is active.");
