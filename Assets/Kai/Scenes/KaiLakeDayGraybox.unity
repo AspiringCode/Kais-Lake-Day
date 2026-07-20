@@ -164,8 +164,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ffc96085f2a2aae46b1dd535b4c3abf5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  director: {fileID: 440095947}
+  guide: {fileID: 0}
   chapterId: ready-to-go
+  anchor: {fileID: 0}
+  prompt: {fileID: 0}
 --- !u!61 &22991581
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -257,8 +259,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ffc96085f2a2aae46b1dd535b4c3abf5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  director: {fileID: 440095947}
+  guide: {fileID: 0}
   chapterId: eyes-up
+  anchor: {fileID: 0}
+  prompt: {fileID: 0}
 --- !u!61 &72143533
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -664,6 +668,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   target: {fileID: 1099127621}
   offset: {x: 0, y: 0, z: -10}
+  worldBounds:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 0
+    height: 0
+  useBounds: 0
 --- !u!1 &1009475892
 GameObject:
   m_ObjectHideFlags: 0
@@ -709,8 +720,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ffc96085f2a2aae46b1dd535b4c3abf5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  director: {fileID: 440095947}
+  guide: {fileID: 0}
   chapterId: help-safely
+  anchor: {fileID: 0}
+  prompt: {fileID: 0}
 --- !u!61 &1009475895
 BoxCollider2D:
   m_ObjectHideFlags: 0
