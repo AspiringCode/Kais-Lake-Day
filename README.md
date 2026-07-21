@@ -34,6 +34,20 @@ Regenerate the three story assets and graybox scene:
 & $unity -batchmode -nographics -quit -projectPath . -executeMethod LakeSafe.Kai.Editor.KaiProjectBootstrap.Generate -logFile 'Logs/bootstrap.log'
 ```
 
+After generation, open `Assets/Kai/Scenes/KaiLakeDayGraybox.unity` in Unity.
+
+## Manual smoke checklist
+
+1. Press Play and walk to every outer edge and along the shoreline.
+2. Confirm the camera follows without revealing the default Unity background.
+3. Visit a later landmark first and dismiss its friendly reminder.
+4. Complete each lesson using one wrong answer before the correct answer.
+5. Confirm Kai cannot move while a bubble or badge is open and always regains control afterward.
+6. Confirm the next landmark glows and completed landmarks show checks.
+7. Confirm the final badge appears and Continue Exploring restores movement.
+8. Repeat camera-edge checks in a wide and narrow Game view.
+9. Confirm the Console contains no red errors.
+
 Build WebGL to `Builds/WebGL`:
 
 ```powershell
