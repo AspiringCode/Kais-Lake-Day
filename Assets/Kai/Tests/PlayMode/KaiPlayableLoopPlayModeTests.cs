@@ -30,6 +30,10 @@ namespace LakeSafe.Kai.Tests
             var eyesAnchor = LessonAnchor(eyesView);
             var helpAnchor = LessonAnchor(helpView);
 
+            Assert.That(readyView.Status, Is.EqualTo(LandmarkStatus.Available));
+            Assert.That(eyesView.Status, Is.EqualTo(LandmarkStatus.Waiting));
+            Assert.That(helpView.Status, Is.EqualTo(LandmarkStatus.Waiting));
+
             Assert.That(guide.TryInteract("eyes-up", eyesAnchor), Is.False);
             Assert.That(player.ControlsEnabled, Is.False);
             presenter.ActivateAction();
@@ -41,11 +45,18 @@ namespace LakeSafe.Kai.Tests
             director.Submit("snug");
             presenter.ActivateAction();
 
+            Assert.That(readyView.Status, Is.EqualTo(LandmarkStatus.Complete));
+            Assert.That(eyesView.Status, Is.EqualTo(LandmarkStatus.Available));
+            Assert.That(helpView.Status, Is.EqualTo(LandmarkStatus.Waiting));
+
             Assert.That(guide.TryInteract("eyes-up", eyesAnchor), Is.True);
             director.Submit("go-alone");
             presenter.ActivateAction();
             director.Submit("get-adult");
             presenter.ActivateAction();
+
+            Assert.That(eyesView.Status, Is.EqualTo(LandmarkStatus.Complete));
+            Assert.That(helpView.Status, Is.EqualTo(LandmarkStatus.Available));
 
             Assert.That(guide.TryInteract("help-safely", helpAnchor), Is.True);
             director.Submit("jump-in");
