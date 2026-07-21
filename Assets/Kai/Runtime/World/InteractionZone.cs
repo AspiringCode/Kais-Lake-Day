@@ -20,12 +20,6 @@ namespace LakeSafe.Kai
             if (prompt != null) prompt.SetActive(false);
         }
 
-        // KaiProjectBootstrap will supply the guide during Task 7 scene reconciliation.
-        public void Configure(StoryDirector unusedDirector, string id)
-        {
-            chapterId = id;
-        }
-
         public bool TryInteract()
         {
             if (!playerInRange || guide == null) return false;

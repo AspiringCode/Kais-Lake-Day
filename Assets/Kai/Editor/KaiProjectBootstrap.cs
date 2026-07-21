@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using TMPro;
 using UnityEditor;
+using UnityEditor.Events;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -102,7 +103,7 @@ namespace LakeSafe.Kai.Editor
             CreateDecorations(decorations);
 
             var player = CreatePlayer();
-            CreateCamera(world.transform, player.transform);
+            var worldCamera = CreateCamera(world.transform, player.transform);
             CreateWorldColliders(colliders);
 
             var story = new GameObject("Story");
@@ -121,7 +122,7 @@ namespace LakeSafe.Kai.Editor
                 chapters.Select(chapter => chapter.ChapterId).ToArray(),
                 views.ToArray());
 
-            CreateTemporaryUi();
+            CreateUi(director, guide, player.GetComponent<PlayerController>(), worldCamera);
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -203,7 +204,7 @@ namespace LakeSafe.Kai.Editor
             return player;
         }
 
-        private static void CreateCamera(Transform world, Transform player)
+        private static Camera CreateCamera(Transform world, Transform player)
         {
             var cameraObject = new GameObject("Main Camera", typeof(Camera), typeof(CameraFollow));
             cameraObject.tag = "MainCamera";
@@ -214,6 +215,7 @@ namespace LakeSafe.Kai.Editor
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = GrassColor;
             cameraObject.GetComponent<CameraFollow>().Configure(player, new Vector3(0f, 0f, -10f), WorldBounds);
+            return camera;
         }
 
         private static void CreateWorldColliders(Transform colliders)
@@ -320,22 +322,205 @@ namespace LakeSafe.Kai.Editor
             CreateQuad("Ring Center", visual, new Vector3(0f, 0.55f, -0.3f), new Vector3(0.85f, 0.85f, 1f), GrassColor);
         }
 
-        private static void CreateTemporaryUi()
+        private static void CreateUi(
+            StoryDirector director,
+            LandmarkGuide guide,
+            PlayerController playerController,
+            Camera worldCamera)
         {
-            var ui = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            ui.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var label = new GameObject("Instructions", typeof(RectTransform), typeof(TextMeshProUGUI));
-            label.transform.SetParent(ui.transform, false);
-            var text = label.GetComponent<TextMeshProUGUI>();
-            text.text = "KAI'S LAKE DAY  -  Move: WASD / arrows  -  Interact: Space / E";
-            text.fontSize = 26f;
+            var ui = new GameObject(
+                "UI",
+                typeof(RectTransform),
+                typeof(Canvas),
+                typeof(CanvasScaler),
+                typeof(GraphicRaycaster));
+            var canvas = ui.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = ui.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            ui.SetActive(false);
+
+            var instructions = CreateText(
+                "Instructions",
+                ui.transform,
+                "KAI'S LAKE DAY  -  Move: WASD / arrows  -  Interact: Space / E",
+                26f,
+                TextAlignmentOptions.Center);
+            Stretch(instructions.rectTransform, new Vector2(0.15f, 0.91f), new Vector2(0.85f, 0.98f));
+
+            var bubble = CreateImage("Story Bubble", ui.transform, new Color(0.05f, 0.16f, 0.22f, 0.96f));
+            var bubbleRect = bubble.rectTransform;
+            bubbleRect.anchorMin = bubbleRect.anchorMax = new Vector2(0.5f, 0.5f);
+            bubbleRect.pivot = new Vector2(0.5f, 0.5f);
+            bubbleRect.sizeDelta = new Vector2(720f, 360f);
+
+            var landmarkLabel = CreateText(
+                "Landmark Label",
+                bubble.transform,
+                "Kai's Lake Safety Challenge",
+                30f,
+                TextAlignmentOptions.Center);
+            Stretch(landmarkLabel.rectTransform, new Vector2(0.05f, 0.82f), new Vector2(0.95f, 0.97f));
+
+            var caption = CreateText("Caption", bubble.transform, string.Empty, 25f, TextAlignmentOptions.TopLeft);
+            Stretch(caption.rectTransform, new Vector2(0.07f, 0.53f), new Vector2(0.93f, 0.81f));
+
+            var choicesObject = new GameObject("Choices", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            choicesObject.transform.SetParent(bubble.transform, false);
+            var choicesRect = choicesObject.GetComponent<RectTransform>();
+            Stretch(choicesRect, new Vector2(0.07f, 0.18f), new Vector2(0.93f, 0.53f));
+            var choicesLayout = choicesObject.GetComponent<VerticalLayoutGroup>();
+            choicesLayout.spacing = 8f;
+            choicesLayout.childControlHeight = true;
+            choicesLayout.childControlWidth = true;
+            choicesLayout.childForceExpandHeight = false;
+            choicesLayout.childForceExpandWidth = true;
+
+            var choiceTemplate = CreateButton("Choice Button Template", choicesObject.transform, "Choice", 24f);
+            var choiceLayout = choiceTemplate.gameObject.AddComponent<LayoutElement>();
+            choiceLayout.minHeight = 56f;
+            choiceLayout.preferredHeight = 56f;
+            choiceTemplate.gameObject.SetActive(false);
+
+            var actionButton = CreateButton("Action Button", bubble.transform, "Continue", 24f);
+            Place(actionButton.GetComponent<RectTransform>(), new Vector2(0.80f, 0.09f), new Vector2(180f, 58f));
+            var actionLabel = actionButton.GetComponentInChildren<TextMeshProUGUI>();
+            actionButton.gameObject.SetActive(false);
+
+            var replayButton = CreateButton("Replay Button", bubble.transform, "Replay", 24f);
+            Place(replayButton.GetComponent<RectTransform>(), new Vector2(0.20f, 0.09f), new Vector2(180f, 58f));
+
+            var muteToggle = CreateToggle("Mute Toggle", ui.transform, "Mute");
+            Place(muteToggle.GetComponent<RectTransform>(), new Vector2(0.92f, 0.94f), new Vector2(150f, 54f));
+
+            var badgeContent = CreateImage("Badge Content", ui.transform, new Color(0.03f, 0.14f, 0.2f, 0.98f));
+            Stretch(badgeContent.rectTransform, Vector2.zero, Vector2.one);
+            var badgeTitle = CreateText(
+                "Title",
+                badgeContent.transform,
+                "Lake Safety Badge Earned!",
+                52f,
+                TextAlignmentOptions.Center);
+            Stretch(badgeTitle.rectTransform, new Vector2(0.15f, 0.62f), new Vector2(0.85f, 0.78f));
+            var recap = CreateText(
+                "Recap",
+                badgeContent.transform,
+                "Life jacket ready. Grown-up watching. Call and throw - don't go.",
+                32f,
+                TextAlignmentOptions.Center);
+            Stretch(recap.rectTransform, new Vector2(0.18f, 0.42f), new Vector2(0.82f, 0.60f));
+            var continueExploringButton = CreateButton(
+                "Continue Exploring",
+                badgeContent.transform,
+                "Continue Exploring",
+                28f);
+            Place(continueExploringButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0.30f), new Vector2(340f, 72f));
+
+            var dialogue = ui.AddComponent<DialoguePanel>();
+            var choices = ui.AddComponent<ChoicePanel>();
+            var presenter = ui.AddComponent<StoryBubblePresenter>();
+            var badge = ui.AddComponent<BadgeScreen>();
+            var mute = ui.AddComponent<MuteToggle>();
+
+            dialogue.Configure(director, caption);
+            choices.Configure(director, choiceTemplate, choicesObject.transform);
+            badge.Configure(badgeContent.gameObject, playerController);
+            mute.Configure(muteToggle);
+            presenter.Configure(
+                director,
+                guide,
+                playerController,
+                worldCamera,
+                canvas,
+                bubbleRect,
+                dialogue,
+                choices,
+                actionButton,
+                actionLabel,
+                badge);
+            replayButton.onClick.AddListener(dialogue.ReplayNarration);
+            continueExploringButton.onClick.AddListener(badge.Dismiss);
+            UnityEventTools.AddPersistentListener(replayButton.onClick, dialogue.ReplayNarration);
+            UnityEventTools.AddPersistentListener(continueExploringButton.onClick, badge.Dismiss);
+
+            bubble.gameObject.SetActive(false);
+            choiceTemplate.gameObject.SetActive(false);
+            actionButton.gameObject.SetActive(false);
+            badgeContent.gameObject.SetActive(false);
+            ui.SetActive(true);
+        }
+
+        private static Image CreateImage(string name, Transform parent, Color color)
+        {
+            var imageObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            imageObject.transform.SetParent(parent, false);
+            var image = imageObject.GetComponent<Image>();
+            image.color = color;
+            return image;
+        }
+
+        private static TextMeshProUGUI CreateText(
+            string name,
+            Transform parent,
+            string copy,
+            float fontSize,
+            TextAlignmentOptions alignment)
+        {
+            var textObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+            textObject.transform.SetParent(parent, false);
+            var text = textObject.GetComponent<TextMeshProUGUI>();
+            text.text = copy;
+            text.fontSize = fontSize;
             text.color = Color.white;
-            text.alignment = TextAlignmentOptions.Center;
-            var rect = label.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.05f, 0.9f);
-            rect.anchorMax = new Vector2(0.95f, 0.98f);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            text.alignment = alignment;
+            return text;
+        }
+
+        private static Button CreateButton(string name, Transform parent, string label, float fontSize)
+        {
+            var image = CreateImage(name, parent, new Color(0.10f, 0.52f, 0.68f, 1f));
+            var button = image.gameObject.AddComponent<Button>();
+            button.targetGraphic = image;
+            var text = CreateText("Label", image.transform, label, fontSize, TextAlignmentOptions.Center);
+            Stretch(text.rectTransform, Vector2.zero, Vector2.one, new Vector2(12f, 8f));
+            return button;
+        }
+
+        private static Toggle CreateToggle(string name, Transform parent, string label)
+        {
+            var toggleObject = new GameObject(name, typeof(RectTransform), typeof(Toggle));
+            toggleObject.transform.SetParent(parent, false);
+            var background = CreateImage("Background", toggleObject.transform, new Color(0.08f, 0.20f, 0.25f, 0.95f));
+            Stretch(background.rectTransform, Vector2.zero, Vector2.one);
+            var checkmark = CreateImage("Checkmark", background.transform, new Color(0.20f, 0.85f, 0.42f, 1f));
+            Stretch(checkmark.rectTransform, new Vector2(0.05f, 0.2f), new Vector2(0.25f, 0.8f));
+            var text = CreateText("Label", toggleObject.transform, label, 24f, TextAlignmentOptions.Center);
+            Stretch(text.rectTransform, new Vector2(0.28f, 0f), Vector2.one);
+            var toggle = toggleObject.GetComponent<Toggle>();
+            toggle.targetGraphic = background;
+            toggle.graphic = checkmark;
+            return toggle;
+        }
+
+        private static void Place(RectTransform rect, Vector2 anchor, Vector2 size)
+        {
+            rect.anchorMin = rect.anchorMax = anchor;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = size;
+        }
+
+        private static void Stretch(
+            RectTransform rect,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 padding = default)
+        {
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = padding;
+            rect.offsetMax = -padding;
         }
 
         private static GameObject CreateRotatedQuad(

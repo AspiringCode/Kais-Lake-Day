@@ -4,6 +4,8 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
 
 namespace LakeSafe.Kai.Tests
 {
@@ -53,6 +55,48 @@ namespace LakeSafe.Kai.Tests
             Assert.That(Object.FindObjectsByType<LandmarkGuide>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(Object.FindObjectsByType<LandmarkView>(FindObjectsSortMode.None), Has.Length.EqualTo(3));
             Assert.That(Object.FindObjectsByType<InteractionZone>(FindObjectsSortMode.None), Has.Length.EqualTo(3));
+
+            var presenters = Object.FindObjectsByType<StoryBubblePresenter>(FindObjectsSortMode.None);
+            Assert.That(presenters, Has.Length.EqualTo(1));
+            var presenter = presenters.Single();
+            Assert.That(Object.FindObjectsByType<DialoguePanel>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<ChoicePanel>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<BadgeScreen>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<MuteToggle>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<GraphicRaycaster>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            Assert.That(
+                Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)
+                    .Count(component => component.GetType().FullName == "UnityEngine.InputSystem.UI.InputSystemUIInputModule"),
+                Is.EqualTo(1));
+
+            var canvas = Object.FindFirstObjectByType<Canvas>();
+            Assert.That(canvas.renderMode, Is.EqualTo(RenderMode.ScreenSpaceOverlay));
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            Assert.That(scaler.uiScaleMode, Is.EqualTo(CanvasScaler.ScaleMode.ScaleWithScreenSize));
+            Assert.That(scaler.referenceResolution, Is.EqualTo(new Vector2(1920f, 1080f)));
+
+            var ui = GameObject.Find("UI");
+            Assert.That(ui.transform.Find("Story Bubble").gameObject.activeSelf, Is.False);
+            Assert.That(ui.transform.Find("Badge Content").gameObject.activeSelf, Is.False);
+            Assert.That(ui.transform.Find("Instructions").gameObject.activeSelf, Is.True);
+
+            foreach (var propertyName in new[]
+                     {
+                         "director", "guide", "player", "worldCamera", "canvas", "bubble", "dialogue",
+                         "choices", "actionButton", "actionLabel", "badge"
+                     })
+            {
+                AssertObjectReferenceAssigned(presenter, propertyName);
+            }
+
+            foreach (var zone in Object.FindObjectsByType<InteractionZone>(FindObjectsSortMode.None))
+            {
+                AssertObjectReferenceAssigned(zone, "guide");
+                AssertObjectReferenceAssigned(zone, "anchor");
+                AssertObjectReferenceAssigned(zone, "prompt");
+            }
+
             Assert.That(GameObject.Find("World/Colliders/Boundary Left"), Is.Not.Null);
             Assert.That(GameObject.Find("World/Colliders/Boundary Right"), Is.Not.Null);
             Assert.That(GameObject.Find("World/Colliders/Boundary Top"), Is.Not.Null);
@@ -80,6 +124,14 @@ namespace LakeSafe.Kai.Tests
                     $"{chapterIds[index]} must have a visible renderer.");
             }
 
+        }
+
+        private static void AssertObjectReferenceAssigned(Object target, string propertyName)
+        {
+            var serialized = new SerializedObject(target);
+            var property = serialized.FindProperty(propertyName);
+            Assert.That(property, Is.Not.Null, propertyName);
+            Assert.That(property.objectReferenceValue, Is.Not.Null, propertyName);
         }
     }
 }
