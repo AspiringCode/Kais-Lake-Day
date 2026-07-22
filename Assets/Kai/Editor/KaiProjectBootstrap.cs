@@ -314,7 +314,8 @@ namespace LakeSafe.Kai.Editor
                 Vector3.zero,
                 new Vector3(4.8f, 0.9f, 1f),
                 new Color(0.03f, 0.10f, 0.14f, 0.82f),
-                true);
+                true,
+                "Sprites/Default");
             promptBacking.GetComponent<MeshRenderer>().sortingOrder = 19;
 
             var promptTextObject = new GameObject("Prompt Text", typeof(TextMeshPro));
@@ -591,7 +592,8 @@ namespace LakeSafe.Kai.Editor
             Vector3 position,
             Vector3 scale,
             Color color,
-            bool transparent = false)
+            bool transparent = false,
+            string shaderName = null)
         {
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = name;
@@ -600,7 +602,7 @@ namespace LakeSafe.Kai.Editor
             quad.transform.localScale = scale;
             var meshCollider = quad.GetComponent<MeshCollider>();
             if (meshCollider != null) Object.DestroyImmediate(meshCollider);
-            var shader = Shader.Find(transparent ? "Unlit/Transparent" : "Unlit/Color");
+            var shader = Shader.Find(shaderName ?? (transparent ? "Unlit/Transparent" : "Unlit/Color"));
             quad.GetComponent<MeshRenderer>().sharedMaterial = new Material(shader) { color = color };
             return quad;
         }

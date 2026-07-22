@@ -139,7 +139,14 @@ namespace LakeSafe.Kai.Tests
                 Assert.That(promptText.transform.localScale, Is.EqualTo(Vector3.one * 0.32f));
                 Assert.That(GetProperty<float>(promptText, "fontSize"), Is.EqualTo(7f));
                 Assert.That(GetProperty<int>(promptText, "sortingOrder"), Is.EqualTo(20));
-                Assert.That(prompt.Find("Prompt Backing"), Is.Not.Null);
+                var promptBacking = prompt.Find("Prompt Backing");
+                Assert.That(promptBacking, Is.Not.Null);
+                Assert.That(promptBacking.localScale, Is.EqualTo(new Vector3(4.8f, 0.9f, 1f)));
+                var backingRenderer = promptBacking.GetComponent<MeshRenderer>();
+                Assert.That(backingRenderer.sortingOrder, Is.EqualTo(19));
+                AssertColor(
+                    backingRenderer.sharedMaterial.color,
+                    new Color(0.03f, 0.10f, 0.14f, 0.82f));
                 Assert.That(prompt.gameObject.activeSelf, Is.False);
 
                 var solid = landmark.transform.Find("Solid Collider").GetComponent<BoxCollider2D>();
@@ -227,6 +234,14 @@ namespace LakeSafe.Kai.Tests
 
         private static T GetProperty<T>(Object target, string propertyName) =>
             (T)target.GetType().GetProperty(propertyName).GetValue(target);
+
+        private static void AssertColor(Color actual, Color expected)
+        {
+            Assert.That(actual.r, Is.EqualTo(expected.r).Within(0.0001f));
+            Assert.That(actual.g, Is.EqualTo(expected.g).Within(0.0001f));
+            Assert.That(actual.b, Is.EqualTo(expected.b).Within(0.0001f));
+            Assert.That(actual.a, Is.EqualTo(expected.a).Within(0.0001f));
+        }
 
         private static Object AssertObjectReferenceAssigned(SerializedObject serialized, string propertyName)
         {
