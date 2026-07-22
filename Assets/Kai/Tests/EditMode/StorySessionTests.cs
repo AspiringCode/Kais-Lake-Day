@@ -44,15 +44,21 @@ namespace LakeSafe.Kai.Tests
         [Test]
         public void SafeChoicesAdvanceAndUnsafeChoiceKeepsCurrentBeat()
         {
-            var preparedSession = new StorySession(ChapterWithTwoSafeChoices());
+            var preparedChapter = ChapterWithTwoSafeChoices();
+            var preparedChoice = preparedChapter.Beats[0].Choices[0];
+            var preparedSession = new StorySession(preparedChapter);
             var prepared = preparedSession.Submit("prepared");
 
             Assert.That(prepared.BeatAdvanced, Is.True);
+            Assert.That(prepared.AcceptedChoice, Is.SameAs(preparedChoice));
 
-            var guideSession = new StorySession(ChapterWithTwoSafeChoices());
+            var guideChapter = ChapterWithTwoSafeChoices();
+            var guideChoice = guideChapter.Beats[0].Choices[1];
+            var guideSession = new StorySession(guideChapter);
             var guide = guideSession.Submit("guide");
 
             Assert.That(guide.BeatAdvanced, Is.True);
+            Assert.That(guide.AcceptedChoice, Is.SameAs(guideChoice));
 
             var unsafeSession = new StorySession(ChapterWithTwoSafeChoices());
             var unsafeResult = unsafeSession.Submit("unsafe");

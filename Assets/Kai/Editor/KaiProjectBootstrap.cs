@@ -398,7 +398,7 @@ namespace LakeSafe.Kai.Editor
             var bubbleRect = bubble.rectTransform;
             bubbleRect.anchorMin = bubbleRect.anchorMax = new Vector2(0.5f, 0.5f);
             bubbleRect.pivot = new Vector2(0.5f, 0.5f);
-            bubbleRect.sizeDelta = new Vector2(720f, 360f);
+            bubbleRect.sizeDelta = new Vector2(720f, 480f);
 
             var landmarkLabel = CreateText(
                 "Landmark Label",
@@ -409,12 +409,12 @@ namespace LakeSafe.Kai.Editor
             Stretch(landmarkLabel.rectTransform, new Vector2(0.05f, 0.82f), new Vector2(0.95f, 0.97f));
 
             var caption = CreateText("Caption", bubble.transform, string.Empty, 25f, TextAlignmentOptions.TopLeft);
-            Stretch(caption.rectTransform, new Vector2(0.07f, 0.53f), new Vector2(0.93f, 0.81f));
+            Stretch(caption.rectTransform, new Vector2(0.07f, 0.57f), new Vector2(0.93f, 0.81f));
 
             var choicesObject = new GameObject("Choices", typeof(RectTransform), typeof(VerticalLayoutGroup));
             choicesObject.transform.SetParent(bubble.transform, false);
             var choicesRect = choicesObject.GetComponent<RectTransform>();
-            Stretch(choicesRect, new Vector2(0.07f, 0.18f), new Vector2(0.93f, 0.53f));
+            Stretch(choicesRect, new Vector2(0.07f, 0.17f), new Vector2(0.93f, 0.56f));
             var choicesLayout = choicesObject.GetComponent<VerticalLayoutGroup>();
             choicesLayout.spacing = 8f;
             choicesLayout.childControlHeight = true;

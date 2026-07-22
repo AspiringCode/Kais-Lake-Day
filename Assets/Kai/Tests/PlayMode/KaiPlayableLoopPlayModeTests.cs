@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 namespace LakeSafe.Kai.Tests
 {
@@ -101,6 +102,33 @@ namespace LakeSafe.Kai.Tests
         }
 
         [UnityTest]
+        public IEnumerator GeneratedSceneThreeChoiceLessonKeepsChoicesInsideBubbleAndClearOfReplay()
+        {
+            SceneManager.LoadScene(SceneName, LoadSceneMode.Single);
+            yield return null;
+
+            var guide = SingleComponent<LandmarkGuide>();
+            var bubble = GameObject.Find("UI").transform.Find("Story Bubble").GetComponent<RectTransform>();
+            var replay = bubble.Find("Replay Button").GetComponent<RectTransform>();
+            var action = bubble.Find("Action Button").GetComponent<RectTransform>();
+
+            Assert.That(guide.TryInteract("ready-to-go", LessonAnchor(Landmark("ready-to-go"))), Is.True);
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var choices = bubble.Find("Choices").GetComponentsInChildren<Button>(false);
+            Assert.That(choices, Has.Length.EqualTo(3));
+            foreach (var choice in choices)
+            {
+                var choiceRect = choice.GetComponent<RectTransform>();
+                Assert.That(IsInside(choiceRect, bubble), Is.True, $"{choice.name} must remain inside the Story Bubble.");
+                Assert.That(Overlaps(choiceRect, replay), Is.False, $"{choice.name} must not overlap Replay.");
+                Assert.That(Overlaps(choiceRect, action), Is.False, $"{choice.name} must not overlap the Action Button.");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator GeneratedSceneCollidersKeepThePlayerInsideLandAndWorldBounds()
         {
             SceneManager.LoadScene(SceneName, LoadSceneMode.Single);
@@ -182,6 +210,27 @@ namespace LakeSafe.Kai.Tests
             {
                 yield return new WaitForFixedUpdate();
             }
+        }
+
+        private static bool IsInside(RectTransform child, RectTransform parent)
+        {
+            var childCorners = new Vector3[4];
+            var parentCorners = new Vector3[4];
+            child.GetWorldCorners(childCorners);
+            parent.GetWorldCorners(parentCorners);
+            return childCorners.All(corner =>
+                corner.x >= parentCorners[0].x && corner.x <= parentCorners[2].x &&
+                corner.y >= parentCorners[0].y && corner.y <= parentCorners[2].y);
+        }
+
+        private static bool Overlaps(RectTransform first, RectTransform second)
+        {
+            var firstCorners = new Vector3[4];
+            var secondCorners = new Vector3[4];
+            first.GetWorldCorners(firstCorners);
+            second.GetWorldCorners(secondCorners);
+            return firstCorners[0].x < secondCorners[2].x && firstCorners[2].x > secondCorners[0].x &&
+                   firstCorners[0].y < secondCorners[2].y && firstCorners[2].y > secondCorners[0].y;
         }
 
         private static void AssertRecapOrder(string recap, params string[] labels)
