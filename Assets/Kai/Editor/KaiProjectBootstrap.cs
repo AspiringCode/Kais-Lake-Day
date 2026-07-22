@@ -426,7 +426,7 @@ namespace LakeSafe.Kai.Editor
 
             dialogue.Configure(director, caption);
             choices.Configure(director, choiceTemplate, choicesObject.transform);
-            badge.Configure(badgeContent.gameObject, playerController);
+            badge.Configure(badgeContent.gameObject, playerController, badgeTitle, recap, recap);
             mute.Configure(muteToggle);
             presenter.Configure(
                 director,

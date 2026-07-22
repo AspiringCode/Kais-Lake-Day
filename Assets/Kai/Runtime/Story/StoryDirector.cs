@@ -77,6 +77,12 @@ namespace LakeSafe.Kai
             if (coordinator.HasActiveChapter) BeatPresented?.Invoke(coordinator.ActiveBeat);
         }
 
+        public CampaignEnding ResolveEnding()
+        {
+            EnsureCoordinator();
+            return coordinator.ResolveEnding();
+        }
+
         private void EnsureCoordinator()
         {
             if (coordinator != null) return;

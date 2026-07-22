@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace LakeSafe.Kai.Tests
 {
@@ -57,6 +58,42 @@ namespace LakeSafe.Kai.Tests
                 Is.EqualTo(new[] { "prepared", "guide" }));
             Assert.That(coordinator.SafeChoices.Select(choice => choice.BeatId),
                 Is.EqualTo(new[] { "first", "second" }));
+        }
+
+        [Test]
+        public void DirectorResolvesEndingAfterCampaignCompletion()
+        {
+            var asset = ScriptableObject.CreateInstance<StoryChapterAsset>();
+            var directorObject = new GameObject("Director");
+            try
+            {
+                asset.Configure("ready", "Ready", new[]
+                {
+                    new StoryChapterAsset.BeatData("fit", "Fit", new[]
+                    {
+                        new StoryChapterAsset.ChoiceData(
+                            "snug",
+                            "Wear a snug life jacket",
+                            true,
+                            "A snug life jacket helps keep you afloat.",
+                            EndingTheme.Prepared)
+                    })
+                });
+                var director = directorObject.AddComponent<StoryDirector>();
+                director.Configure(new[] { asset });
+                director.Begin("ready");
+                director.Submit("snug");
+
+                var ending = director.ResolveEnding();
+
+                Assert.That(ending.Title, Is.EqualTo("Prepared Protector"));
+                Assert.That(ending.Choices.Select(choice => choice.ChoiceId), Is.EqualTo(new[] { "snug" }));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(directorObject);
+                UnityEngine.Object.DestroyImmediate(asset);
+            }
         }
 
         private static StoryChapter Chapter(string id) => new StoryChapter(id, id, new[]

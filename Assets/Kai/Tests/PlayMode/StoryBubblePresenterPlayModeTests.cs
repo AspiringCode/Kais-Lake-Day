@@ -70,6 +70,8 @@ namespace LakeSafe.Kai.Tests
             Assert.That(fixture.Bubble.gameObject.activeSelf, Is.False);
             Assert.That(fixture.BadgeContent.activeSelf, Is.True);
             Assert.That(fixture.Player.ControlsEnabled, Is.False);
+            Assert.That(Text(fixture.BadgeTitle), Is.EqualTo("Prepared Protector"));
+            Assert.That(Text(fixture.BadgeRecap), Is.EqualTo("Kai's Lake Day\n- Snug: Great fit."));
 
             fixture.Badge.Dismiss();
 
@@ -279,7 +281,10 @@ namespace LakeSafe.Kai.Tests
             var badge = badgeObject.AddComponent<BadgeScreen>();
             var badgeContent = CreateGameObject("Badge Content");
             badgeContent.transform.SetParent(canvasObject.transform, false);
-            badge.Configure(badgeContent, player);
+            var badgeTitle = CreateText(badgeContent.transform, "Badge Title");
+            var badgeSummary = CreateText(badgeContent.transform, "Badge Summary");
+            var badgeRecap = CreateText(badgeContent.transform, "Badge Recap");
+            Invoke(badge, "Configure", badgeContent, player, badgeTitle, badgeSummary, badgeRecap);
 
             var presenterObject = CreateGameObject("Presenter");
             presenterObject.SetActive(false);
@@ -317,6 +322,9 @@ namespace LakeSafe.Kai.Tests
                 actionLabel,
                 badge,
                 badgeContent,
+                badgeTitle,
+                badgeSummary,
+                badgeRecap,
                 presenter,
                 anchor);
         }
@@ -403,6 +411,9 @@ namespace LakeSafe.Kai.Tests
                 Component actionLabel,
                 BadgeScreen badge,
                 GameObject badgeContent,
+                Component badgeTitle,
+                Component badgeSummary,
+                Component badgeRecap,
                 StoryBubblePresenter presenter,
                 Transform anchor)
             {
@@ -420,6 +431,9 @@ namespace LakeSafe.Kai.Tests
                 ActionLabel = actionLabel;
                 Badge = badge;
                 BadgeContent = badgeContent;
+                BadgeTitle = badgeTitle;
+                BadgeSummary = badgeSummary;
+                BadgeRecap = badgeRecap;
                 Presenter = presenter;
                 Anchor = anchor;
             }
@@ -438,6 +452,9 @@ namespace LakeSafe.Kai.Tests
             public Component ActionLabel { get; }
             public BadgeScreen Badge { get; }
             public GameObject BadgeContent { get; }
+            public Component BadgeTitle { get; }
+            public Component BadgeSummary { get; }
+            public Component BadgeRecap { get; }
             public StoryBubblePresenter Presenter { get; }
             public Transform Anchor { get; }
         }

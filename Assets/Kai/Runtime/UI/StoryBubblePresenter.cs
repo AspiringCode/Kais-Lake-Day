@@ -82,7 +82,7 @@ namespace LakeSafe.Kai
             }
 
             CloseBubble(!campaignCompleted);
-            if (campaignCompleted) badge.Show();
+            if (campaignCompleted) badge.Show(director.ResolveEnding());
         }
 
         private void OnEnable() => Subscribe();
