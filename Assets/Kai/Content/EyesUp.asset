@@ -18,11 +18,18 @@ MonoBehaviour:
   - id: adult-watch
     prompt: Another child is near the water alone. What should Kai do?
     choices:
-    - id: get-adult
-      label: Get an attentive grown-up
+    - id: take-turn
+      label: Take turns as the focused watcher
       isCorrect: 1
-      feedback: Right. An adult water-watcher keeps eyes on the water.
+      feedback: Taking turns helps one watcher stay focused on the water.
+      endingTheme: 2
+    - id: get-adult
+      label: Ask a trusted adult to watch
+      isCorrect: 1
+      feedback: A trusted adult can keep focused eyes on the water.
+      endingTheme: 3
     - id: go-alone
       label: Go into the water too
       isCorrect: 0
       feedback: Stay ashore and get an attentive grown-up.
+      endingTheme: 0

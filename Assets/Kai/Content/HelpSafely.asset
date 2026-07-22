@@ -18,22 +18,36 @@ MonoBehaviour:
   - id: call
     prompt: Someone looks worried in the water. What comes first?
     choices:
+    - id: prepare-call
+      label: Get the phone ready and call 911
+      isCorrect: 1
+      feedback: Preparing the call brings trained help quickly.
+      endingTheme: 1
     - id: call-help
       label: Call loudly for adult help
       isCorrect: 1
-      feedback: Good. Call for help first.
+      feedback: Calling first brings trained help.
+      endingTheme: 3
     - id: jump-in
       label: Jump into the water
       isCorrect: 0
       feedback: Stay on shore. Call for adult help.
+      endingTheme: 0
   - id: throw
     prompt: Help is coming. What can Kai do safely from shore?
     choices:
     - id: throw-ring
       label: Throw the floating ring
       isCorrect: 1
-      feedback: Exactly. Throw flotation and stay on shore.
+      feedback: Throwing flotation helps from shore.
+      endingTheme: 1
+    - id: reach-pole
+      label: Pass a long pole from shore
+      isCorrect: 1
+      feedback: Reaching from shore can help without entering the water.
+      endingTheme: 2
     - id: swim-out
       label: Swim out to the person
       isCorrect: 0
       feedback: Do not enter the water. Throw flotation from shore.
+      endingTheme: 0

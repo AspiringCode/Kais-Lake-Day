@@ -39,23 +39,27 @@ namespace LakeSafe.Kai.Editor
             var ready = Upsert("ReadyToGo", "ready-to-go", "Ready to Go", new[]
             {
                 Beat("jacket-fit", "Which life jacket is ready for the lake?",
-                    Choice("snug", "The snug, buckled life jacket", true, "Yes. Snug and buckled keeps it in place."),
-                    Choice("loose", "The loose life jacket", false, "Try again: a life jacket should be snug and buckled."))
+                    Choice("snug", "Wear a snug life jacket", true, "A snug life jacket helps keep you afloat.", EndingTheme.Prepared),
+                    Choice("buddy-check", "Ask an adult to check the fit", true, "A fit check helps everyone get ready safely.", EndingTheme.Guide),
+                    Choice("loose", "The loose life jacket", false, "Try again: a life jacket should be snug and buckled.", EndingTheme.None))
             });
             var eyes = Upsert("EyesUp", "eyes-up", "Eyes Up", new[]
             {
                 Beat("adult-watch", "Another child is near the water alone. What should Kai do?",
-                    Choice("get-adult", "Get an attentive grown-up", true, "Right. An adult water-watcher keeps eyes on the water."),
-                    Choice("go-alone", "Go into the water too", false, "Stay ashore and get an attentive grown-up."))
+                    Choice("take-turn", "Take turns as the focused watcher", true, "Taking turns helps one watcher stay focused on the water.", EndingTheme.Steward),
+                    Choice("get-adult", "Ask a trusted adult to watch", true, "A trusted adult can keep focused eyes on the water.", EndingTheme.Guide),
+                    Choice("go-alone", "Go into the water too", false, "Stay ashore and get an attentive grown-up.", EndingTheme.None))
             });
             var help = Upsert("HelpSafely", "help-safely", "Help Safely", new[]
             {
                 Beat("call", "Someone looks worried in the water. What comes first?",
-                    Choice("call-help", "Call loudly for adult help", true, "Good. Call for help first."),
-                    Choice("jump-in", "Jump into the water", false, "Stay on shore. Call for adult help.")),
+                    Choice("prepare-call", "Get the phone ready and call 911", true, "Preparing the call brings trained help quickly.", EndingTheme.Prepared),
+                    Choice("call-help", "Call loudly for adult help", true, "Calling first brings trained help.", EndingTheme.Guide),
+                    Choice("jump-in", "Jump into the water", false, "Stay on shore. Call for adult help.", EndingTheme.None)),
                 Beat("throw", "Help is coming. What can Kai do safely from shore?",
-                    Choice("throw-ring", "Throw the floating ring", true, "Exactly. Throw flotation and stay on shore."),
-                    Choice("swim-out", "Swim out to the person", false, "Do not enter the water. Throw flotation from shore."))
+                    Choice("throw-ring", "Throw the floating ring", true, "Throwing flotation helps from shore.", EndingTheme.Prepared),
+                    Choice("reach-pole", "Pass a long pole from shore", true, "Reaching from shore can help without entering the water.", EndingTheme.Steward),
+                    Choice("swim-out", "Swim out to the person", false, "Do not enter the water. Throw flotation from shore.", EndingTheme.None))
             });
 
             BuildScene(new[] { ready, eyes, help });
@@ -81,9 +85,13 @@ namespace LakeSafe.Kai.Editor
         private static StoryChapterAsset.BeatData Beat(string id, string prompt, params StoryChapterAsset.ChoiceData[] choices) =>
             new StoryChapterAsset.BeatData(id, prompt, choices);
 
-        private static StoryChapterAsset.ChoiceData Choice(string id, string label, bool correct, string feedback) =>
-            new StoryChapterAsset.ChoiceData(id, label, correct, feedback,
-                correct ? EndingTheme.Prepared : EndingTheme.None);
+        private static StoryChapterAsset.ChoiceData Choice(
+            string id,
+            string label,
+            bool correct,
+            string feedback,
+            EndingTheme endingTheme) =>
+            new StoryChapterAsset.ChoiceData(id, label, correct, feedback, endingTheme);
 
         private static void BuildScene(StoryChapterAsset[] chapters)
         {
@@ -179,11 +187,15 @@ namespace LakeSafe.Kai.Editor
             tree.localPosition = position;
             CreateQuad("Trunk", tree, new Vector3(0f, -0.65f, 0.3f), new Vector3(0.45f, 1.3f, 1f), new Color(0.38f, 0.22f, 0.12f));
             CreateQuad("Crown", tree, new Vector3(0f, 0.35f, 0.2f), new Vector3(2.2f, 2.2f, 1f), new Color(0.18f, 0.48f, 0.22f));
+            CreateSolidCollider(tree, new Vector2(0f, -0.55f), new Vector2(0.7f, 1.5f));
         }
 
         private static void CreateRock(Transform parent, string name, Vector2 position, Vector2 size)
         {
-            CreateRotatedQuad(name, parent, new Vector3(position.x, position.y, 0.35f), new Vector3(size.x, size.y, 1f), -12f, new Color(0.45f, 0.47f, 0.45f));
+            var rock = CreateGroup(name, parent);
+            rock.localPosition = position;
+            CreateRotatedQuad("Visual", rock, new Vector3(0f, 0f, 0.35f), new Vector3(size.x, size.y, 1f), -12f, new Color(0.45f, 0.47f, 0.45f));
+            CreateSolidCollider(rock, Vector2.zero, size * 0.85f);
         }
 
         private static void CreateSign(Transform parent, string name, Vector2 position)
@@ -239,6 +251,18 @@ namespace LakeSafe.Kai.Editor
             collider.size = size;
         }
 
+        private static BoxCollider2D CreateSolidCollider(Transform parent, Vector2 offset, Vector2 size)
+        {
+            var solid = new GameObject("Solid Collider", typeof(BoxCollider2D));
+            solid.transform.SetParent(parent, false);
+            solid.transform.localPosition = offset;
+            solid.isStatic = true;
+            var collider = solid.GetComponent<BoxCollider2D>();
+            collider.isTrigger = false;
+            collider.size = size;
+            return collider;
+        }
+
         private static LandmarkView CreateLandmark(
             Transform parent,
             LandmarkGuide guide,
@@ -254,6 +278,10 @@ namespace LakeSafe.Kai.Editor
             if (visualIndex == 0) CreateLifeJacketDock(visual);
             else if (visualIndex == 1) CreateWatcherPicnicArea(visual);
             else CreateRescueRingStation(visual);
+
+            if (visualIndex == 0) CreateSolidCollider(landmark.transform, new Vector2(0f, -0.5f), new Vector2(3.6f, 1.3f));
+            else if (visualIndex == 1) CreateSolidCollider(landmark.transform, new Vector2(0f, -0.15f), new Vector2(3.6f, 1.45f));
+            else CreateSolidCollider(landmark.transform, Vector2.zero, new Vector2(1.5f, 2.6f));
 
             var glow = CreateQuad(
                 "Glow",
@@ -276,22 +304,37 @@ namespace LakeSafe.Kai.Editor
             anchor.transform.SetParent(landmark.transform, false);
             anchor.transform.localPosition = new Vector3(0f, 2.2f, 0f);
 
-            var prompt = new GameObject("Interaction Prompt", typeof(TextMeshPro));
+            var prompt = new GameObject("Interaction Prompt");
             prompt.transform.SetParent(landmark.transform, false);
             prompt.transform.localPosition = new Vector3(0f, 1.7f, -0.6f);
-            prompt.transform.localScale = Vector3.one * 0.18f;
-            var promptText = prompt.GetComponent<TextMeshPro>();
+
+            var promptBacking = CreateQuad(
+                "Prompt Backing",
+                prompt.transform,
+                Vector3.zero,
+                new Vector3(4.8f, 0.9f, 1f),
+                new Color(0.03f, 0.10f, 0.14f, 0.82f),
+                true);
+            promptBacking.GetComponent<MeshRenderer>().sortingOrder = 19;
+
+            var promptTextObject = new GameObject("Prompt Text", typeof(TextMeshPro));
+            promptTextObject.transform.SetParent(prompt.transform, false);
+            promptTextObject.transform.localPosition = new Vector3(0f, 0f, -0.05f);
+            promptTextObject.transform.localScale = Vector3.one * 0.32f;
+            var promptText = promptTextObject.GetComponent<TextMeshPro>();
             promptText.text = "E / Space - Explore";
-            promptText.fontSize = 4f;
+            promptText.fontSize = 7f;
             promptText.alignment = TextAlignmentOptions.Center;
             promptText.color = Color.white;
-            promptText.rectTransform.sizeDelta = new Vector2(10f, 2f);
+            promptText.rectTransform.sizeDelta = new Vector2(14f, 2.8f);
+            promptText.sortingOrder = 20;
+            prompt.SetActive(false);
 
             var zoneObject = new GameObject("Interaction Zone", typeof(BoxCollider2D), typeof(InteractionZone));
             zoneObject.transform.SetParent(landmark.transform, false);
             var collider = zoneObject.GetComponent<BoxCollider2D>();
             collider.isTrigger = true;
-            collider.size = new Vector2(3f, 3f);
+            collider.size = new Vector2(4.8f, 4.8f);
 
             var view = landmark.GetComponent<LandmarkView>();
             var zone = zoneObject.GetComponent<InteractionZone>();
@@ -398,19 +441,26 @@ namespace LakeSafe.Kai.Editor
             var badgeContent = CreateImage("Badge Content", ui.transform, new Color(0.03f, 0.14f, 0.2f, 0.98f));
             Stretch(badgeContent.rectTransform, Vector2.zero, Vector2.one);
             var badgeTitle = CreateText(
-                "Title",
+                "Ending Title",
                 badgeContent.transform,
                 "Lake Safety Badge Earned!",
                 52f,
                 TextAlignmentOptions.Center);
-            Stretch(badgeTitle.rectTransform, new Vector2(0.15f, 0.62f), new Vector2(0.85f, 0.78f));
+            Stretch(badgeTitle.rectTransform, new Vector2(0.15f, 0.72f), new Vector2(0.85f, 0.86f));
+            var badgeSummary = CreateText(
+                "Ending Summary",
+                badgeContent.transform,
+                "Kai made thoughtful lake-safety choices.",
+                30f,
+                TextAlignmentOptions.Center);
+            Stretch(badgeSummary.rectTransform, new Vector2(0.18f, 0.55f), new Vector2(0.82f, 0.69f));
             var recap = CreateText(
                 "Recap",
                 badgeContent.transform,
                 "Life jacket ready. Grown-up watching. Call and throw - don't go.",
-                32f,
+                27f,
                 TextAlignmentOptions.Center);
-            Stretch(recap.rectTransform, new Vector2(0.18f, 0.42f), new Vector2(0.82f, 0.60f));
+            Stretch(recap.rectTransform, new Vector2(0.18f, 0.34f), new Vector2(0.82f, 0.52f));
             var continueExploringButton = CreateButton(
                 "Continue Exploring",
                 badgeContent.transform,
@@ -426,7 +476,7 @@ namespace LakeSafe.Kai.Editor
 
             dialogue.Configure(director, caption);
             choices.Configure(director, choiceTemplate, choicesObject.transform);
-            badge.Configure(badgeContent.gameObject, playerController, badgeTitle, recap, recap);
+            badge.Configure(badgeContent.gameObject, playerController, badgeTitle, badgeSummary, recap);
             mute.Configure(muteToggle);
             presenter.Configure(
                 director,
@@ -440,8 +490,6 @@ namespace LakeSafe.Kai.Editor
                 actionButton,
                 actionLabel,
                 badge);
-            replayButton.onClick.AddListener(dialogue.ReplayNarration);
-            continueExploringButton.onClick.AddListener(badge.Dismiss);
             UnityEventTools.AddPersistentListener(replayButton.onClick, dialogue.ReplayNarration);
             UnityEventTools.AddPersistentListener(continueExploringButton.onClick, badge.Dismiss);
 

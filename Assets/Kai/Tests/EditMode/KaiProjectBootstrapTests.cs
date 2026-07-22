@@ -27,6 +27,7 @@ namespace LakeSafe.Kai.Tests
                 .Select(guid => AssetDatabase.LoadAssetAtPath<StoryChapterAsset>(AssetDatabase.GUIDToAssetPath(guid)))
                 .ToArray();
             Assert.That(assets.Select(asset => asset.ChapterId), Is.EquivalentTo(new[] { "ready-to-go", "eyes-up", "help-safely" }));
+            AssertGeneratedContent(assets);
 
             var scene = EditorSceneManager.OpenScene(KaiProjectBootstrap.ScenePath);
             var roots = scene.GetRootGameObjects();
@@ -81,6 +82,16 @@ namespace LakeSafe.Kai.Tests
             Assert.That(ui.transform.Find("Badge Content").gameObject.activeSelf, Is.False);
             Assert.That(ui.transform.Find("Instructions").gameObject.activeSelf, Is.True);
 
+            var badge = Object.FindFirstObjectByType<BadgeScreen>();
+            var badgeSerialized = new SerializedObject(badge);
+            var endingTitle = AssertObjectReferenceAssigned(badgeSerialized, "title");
+            var endingSummary = AssertObjectReferenceAssigned(badgeSerialized, "summary");
+            var recap = AssertObjectReferenceAssigned(badgeSerialized, "recap");
+            Assert.That(endingTitle.name, Is.EqualTo("Ending Title"));
+            Assert.That(endingSummary.name, Is.EqualTo("Ending Summary"));
+            Assert.That(recap.name, Is.EqualTo("Recap"));
+            Assert.That(new[] { endingTitle, endingSummary, recap }.Distinct().Count(), Is.EqualTo(3));
+
             foreach (var propertyName in new[]
                      {
                          "director", "guide", "player", "worldCamera", "canvas", "bubble", "dialogue",
@@ -122,16 +133,113 @@ namespace LakeSafe.Kai.Tests
                     landmark.GetComponentsInChildren<Renderer>(true).Any(renderer => renderer.enabled),
                     Is.True,
                     $"{chapterIds[index]} must have a visible renderer.");
+
+                var prompt = landmark.transform.Find("Interaction Prompt");
+                var promptText = prompt.Find("Prompt Text").GetComponent(GetTextMeshProType());
+                Assert.That(promptText.transform.localScale, Is.EqualTo(Vector3.one * 0.32f));
+                Assert.That(GetProperty<float>(promptText, "fontSize"), Is.EqualTo(7f));
+                Assert.That(GetProperty<int>(promptText, "sortingOrder"), Is.EqualTo(20));
+                Assert.That(prompt.Find("Prompt Backing"), Is.Not.Null);
+                Assert.That(prompt.gameObject.activeSelf, Is.False);
+
+                var solid = landmark.transform.Find("Solid Collider").GetComponent<BoxCollider2D>();
+                var trigger = landmark.transform.Find("Interaction Zone").GetComponent<BoxCollider2D>();
+                Assert.That(solid.isTrigger, Is.False);
+                Assert.That(trigger.isTrigger, Is.True);
+                Assert.That(trigger.bounds.size.x, Is.GreaterThan(solid.bounds.size.x));
+                Assert.That(trigger.bounds.size.y, Is.GreaterThan(solid.bounds.size.y));
             }
 
+            foreach (var treeName in new[] { "Tree Northwest", "Tree West", "Tree North", "Tree South" })
+            {
+                AssertSolidCollider(GameObject.Find($"World/Decorations/{treeName}"));
+            }
+
+            foreach (var rockName in new[] { "Rock West", "Rock Center", "Rock Shore" })
+            {
+                var rock = GameObject.Find($"World/Decorations/{rockName}");
+                Assert.That(rock.transform.Find("Visual"), Is.Not.Null, $"{rockName} is missing Visual.");
+                AssertSolidCollider(rock);
+            }
+        }
+
+        private static void AssertGeneratedContent(StoryChapterAsset[] assets)
+        {
+            var beats = assets
+                .SelectMany(asset => asset.ToDefinition().Beats)
+                .ToDictionary(beat => beat.Id);
+
+            Assert.That(beats.Keys, Is.EquivalentTo(new[] { "jacket-fit", "adult-watch", "call", "throw" }));
+            foreach (var beat in beats.Values)
+            {
+                Assert.That(beat.Choices, Has.Count.EqualTo(3), beat.Id);
+                Assert.That(beat.Choices.Count(choice => choice.IsCorrect), Is.EqualTo(2), beat.Id);
+                Assert.That(
+                    beat.Choices.Where(choice => choice.IsCorrect).Select(choice => choice.EndingTheme).Distinct().Count(),
+                    Is.EqualTo(2),
+                    beat.Id);
+                Assert.That(beat.Choices.Where(choice => choice.IsCorrect).Any(choice => choice.EndingTheme == EndingTheme.None), Is.False, beat.Id);
+                Assert.That(beat.Choices.Where(choice => !choice.IsCorrect).All(choice => choice.EndingTheme == EndingTheme.None), Is.True, beat.Id);
+            }
+
+            AssertChoice(beats["jacket-fit"], "snug", "Wear a snug life jacket", true, "A snug life jacket helps keep you afloat.", EndingTheme.Prepared);
+            AssertChoice(beats["jacket-fit"], "buddy-check", "Ask an adult to check the fit", true, "A fit check helps everyone get ready safely.", EndingTheme.Guide);
+            AssertChoice(beats["jacket-fit"], "loose", "The loose life jacket", false, "Try again: a life jacket should be snug and buckled.", EndingTheme.None);
+
+            AssertChoice(beats["adult-watch"], "take-turn", "Take turns as the focused watcher", true, "Taking turns helps one watcher stay focused on the water.", EndingTheme.Steward);
+            AssertChoice(beats["adult-watch"], "get-adult", "Ask a trusted adult to watch", true, "A trusted adult can keep focused eyes on the water.", EndingTheme.Guide);
+            AssertChoice(beats["adult-watch"], "go-alone", "Go into the water too", false, "Stay ashore and get an attentive grown-up.", EndingTheme.None);
+
+            AssertChoice(beats["call"], "prepare-call", "Get the phone ready and call 911", true, "Preparing the call brings trained help quickly.", EndingTheme.Prepared);
+            AssertChoice(beats["call"], "call-help", "Call loudly for adult help", true, "Calling first brings trained help.", EndingTheme.Guide);
+            AssertChoice(beats["call"], "jump-in", "Jump into the water", false, "Stay on shore. Call for adult help.", EndingTheme.None);
+
+            AssertChoice(beats["throw"], "throw-ring", "Throw the floating ring", true, "Throwing flotation helps from shore.", EndingTheme.Prepared);
+            AssertChoice(beats["throw"], "reach-pole", "Pass a long pole from shore", true, "Reaching from shore can help without entering the water.", EndingTheme.Steward);
+            AssertChoice(beats["throw"], "swim-out", "Swim out to the person", false, "Do not enter the water. Throw flotation from shore.", EndingTheme.None);
+        }
+
+        private static void AssertChoice(
+            StoryBeat beat,
+            string id,
+            string label,
+            bool isCorrect,
+            string feedback,
+            EndingTheme endingTheme)
+        {
+            var choice = beat.Choices.Single(item => item.Id == id);
+            Assert.That(choice.Label, Is.EqualTo(label), id);
+            Assert.That(choice.IsCorrect, Is.EqualTo(isCorrect), id);
+            Assert.That(choice.Feedback, Is.EqualTo(feedback), id);
+            Assert.That(choice.EndingTheme, Is.EqualTo(endingTheme), id);
+        }
+
+        private static void AssertSolidCollider(GameObject parent)
+        {
+            Assert.That(parent, Is.Not.Null);
+            var solid = parent.transform.Find("Solid Collider");
+            Assert.That(solid, Is.Not.Null, $"{parent.name} is missing Solid Collider.");
+            Assert.That(solid.GetComponent<BoxCollider2D>().isTrigger, Is.False, parent.name);
+        }
+
+        private static System.Type GetTextMeshProType() =>
+            System.Type.GetType("TMPro.TextMeshPro, Unity.TextMeshPro", true);
+
+        private static T GetProperty<T>(Object target, string propertyName) =>
+            (T)target.GetType().GetProperty(propertyName).GetValue(target);
+
+        private static Object AssertObjectReferenceAssigned(SerializedObject serialized, string propertyName)
+        {
+            var property = serialized.FindProperty(propertyName);
+            Assert.That(property, Is.Not.Null, propertyName);
+            Assert.That(property.objectReferenceValue, Is.Not.Null, propertyName);
+            return property.objectReferenceValue;
         }
 
         private static void AssertObjectReferenceAssigned(Object target, string propertyName)
         {
             var serialized = new SerializedObject(target);
-            var property = serialized.FindProperty(propertyName);
-            Assert.That(property, Is.Not.Null, propertyName);
-            Assert.That(property.objectReferenceValue, Is.Not.Null, propertyName);
+            AssertObjectReferenceAssigned(serialized, propertyName);
         }
     }
 }

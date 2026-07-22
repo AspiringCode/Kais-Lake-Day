@@ -19,10 +19,17 @@ MonoBehaviour:
     prompt: Which life jacket is ready for the lake?
     choices:
     - id: snug
-      label: The snug, buckled life jacket
+      label: Wear a snug life jacket
       isCorrect: 1
-      feedback: Yes. Snug and buckled keeps it in place.
+      feedback: A snug life jacket helps keep you afloat.
+      endingTheme: 1
+    - id: buddy-check
+      label: Ask an adult to check the fit
+      isCorrect: 1
+      feedback: A fit check helps everyone get ready safely.
+      endingTheme: 3
     - id: loose
       label: The loose life jacket
       isCorrect: 0
       feedback: 'Try again: a life jacket should be snug and buckled.'
+      endingTheme: 0
