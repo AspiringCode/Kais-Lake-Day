@@ -32,11 +32,11 @@ namespace LakeSafe.Kai
 
             if (!choice.IsCorrect)
             {
-                return new StoryResult(false, choice.Feedback, false, false);
+                return new StoryResult(false, choice.Feedback, false, false, null);
             }
 
             beatIndex++;
-            return new StoryResult(true, choice.Feedback, true, IsComplete);
+            return new StoryResult(true, choice.Feedback, true, IsComplete, choice);
         }
     }
 }

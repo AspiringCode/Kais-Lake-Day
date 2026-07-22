@@ -17,8 +17,8 @@ namespace LakeSafe.Kai.Tests
             {
                 new StoryChapterAsset.BeatData("fit", "Choose", new[]
                 {
-                    new StoryChapterAsset.ChoiceData("snug", "Snug jacket", true, "Good."),
-                    new StoryChapterAsset.ChoiceData("loose", "Loose jacket", false, "Try again.")
+                    new StoryChapterAsset.ChoiceData("snug", "Snug jacket", true, "Good.", EndingTheme.Prepared),
+                    new StoryChapterAsset.ChoiceData("loose", "Loose jacket", false, "Try again.", EndingTheme.None)
                 })
             });
             director.Configure(new[] { asset });

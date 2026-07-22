@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
 
 namespace LakeSafe.Kai.Tests
@@ -29,13 +30,31 @@ namespace LakeSafe.Kai.Tests
             Assert.Throws<ArgumentException>(() => Beat("fit", Choice("same", true), Choice("same", false)));
         }
 
-        [TestCase(0)]
-        [TestCase(2)]
-        public void BeatRequiresExactlyOneCorrectChoice(int correctCount)
+        [Test]
+        public void BeatAcceptsTwoSafeChoices()
         {
-            var choices = correctCount == 0
-                ? new[] { Choice("a", false), Choice("b", false) }
-                : new[] { Choice("a", true), Choice("b", true) };
+            var beat = new StoryBeat("watch", "Choose", new[]
+            {
+                new StoryChoice("prepare", "Prepare", true, "Ready.", EndingTheme.Prepared),
+                new StoryChoice("guide", "Guide", true, "Helpful.", EndingTheme.Guide),
+                new StoryChoice("unsafe", "Unsafe", false, "Try again.", EndingTheme.None)
+            });
+
+            Assert.That(beat.Choices.Count(choice => choice.IsCorrect), Is.EqualTo(2));
+        }
+
+        [TestCase(true, EndingTheme.None)]
+        [TestCase(false, EndingTheme.Prepared)]
+        public void ChoiceRejectsInconsistentSafetyTheme(bool safe, EndingTheme theme)
+        {
+            Assert.Throws<ArgumentException>(() =>
+                new StoryChoice("choice", "Choice", safe, "Feedback", theme));
+        }
+
+        [Test]
+        public void BeatRequiresAtLeastOneSafeChoice()
+        {
+            var choices = new[] { Choice("a", false), Choice("b", false) };
 
             Assert.Throws<ArgumentException>(() => Beat("fit", choices));
         }
@@ -44,6 +63,7 @@ namespace LakeSafe.Kai.Tests
             new StoryBeat(id, "Choose safely", choices);
 
         private static StoryChoice Choice(string id, bool correct) =>
-            new StoryChoice(id, id, correct, correct ? "Good choice." : "Try again safely.");
+            new StoryChoice(id, id, correct, correct ? "Good choice." : "Try again safely.",
+                correct ? EndingTheme.Prepared : EndingTheme.None);
     }
 }

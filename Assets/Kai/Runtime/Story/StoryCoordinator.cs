@@ -8,6 +8,7 @@ namespace LakeSafe.Kai
     {
         private readonly IReadOnlyDictionary<string, StoryChapter> chapters;
         private readonly StoryCampaignProgress progress;
+        private readonly List<SafeChoiceRecord> safeChoices = new List<SafeChoiceRecord>();
         private StorySession session;
         private string activeChapterId;
 
@@ -27,8 +28,10 @@ namespace LakeSafe.Kai
         public string ActiveChapterId => activeChapterId;
         public StoryBeat ActiveBeat => session?.CurrentBeat;
         public bool AllComplete => progress.AllComplete;
+        public IReadOnlyList<SafeChoiceRecord> SafeChoices => safeChoices.AsReadOnly();
 
         public bool IsComplete(string chapterId) => progress.IsComplete(chapterId);
+        public CampaignEnding ResolveEnding() => EndingResolver.Resolve(AllComplete, safeChoices);
 
         public void Begin(string chapterId)
         {
@@ -44,7 +47,13 @@ namespace LakeSafe.Kai
         public StoryResult Submit(string choiceId)
         {
             if (!HasActiveChapter) throw new InvalidOperationException("No chapter is active.");
+            var chapterId = activeChapterId;
+            var beatId = session.CurrentBeat.Id;
             var result = session.Submit(choiceId);
+            if (result.BeatAdvanced && result.AcceptedChoice != null)
+            {
+                safeChoices.Add(new SafeChoiceRecord(chapterId, beatId, result.AcceptedChoice));
+            }
             if (result.ChapterCompleted)
             {
                 progress.Complete(activeChapterId);

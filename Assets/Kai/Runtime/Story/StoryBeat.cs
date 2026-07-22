@@ -35,9 +35,9 @@ namespace LakeSafe.Kai
                 throw new ArgumentException("Choice IDs must be unique.", nameof(choices));
             }
 
-            if (copy.Count(choice => choice.IsCorrect) != 1)
+            if (!copy.Any(choice => choice.IsCorrect))
             {
-                throw new ArgumentException("A beat requires exactly one correct choice.", nameof(choices));
+                throw new ArgumentException("A beat requires at least one safe choice.", nameof(choices));
             }
 
             return Array.AsReadOnly(copy);

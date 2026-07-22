@@ -202,8 +202,8 @@ namespace LakeSafe.Kai.Tests
             {
                 new StoryChapterAsset.BeatData("beat", "Choose", new[]
                 {
-                    new StoryChapterAsset.ChoiceData("correct", "Correct", true, "Good."),
-                    new StoryChapterAsset.ChoiceData("incorrect", "Incorrect", false, "Try again.")
+                    new StoryChapterAsset.ChoiceData("correct", "Correct", true, "Good.", EndingTheme.Prepared),
+                    new StoryChapterAsset.ChoiceData("incorrect", "Incorrect", false, "Try again.", EndingTheme.None)
                 })
             });
             return asset;

@@ -82,7 +82,8 @@ namespace LakeSafe.Kai.Editor
             new StoryChapterAsset.BeatData(id, prompt, choices);
 
         private static StoryChapterAsset.ChoiceData Choice(string id, string label, bool correct, string feedback) =>
-            new StoryChapterAsset.ChoiceData(id, label, correct, feedback);
+            new StoryChapterAsset.ChoiceData(id, label, correct, feedback,
+                correct ? EndingTheme.Prepared : EndingTheme.None);
 
         private static void BuildScene(StoryChapterAsset[] chapters)
         {

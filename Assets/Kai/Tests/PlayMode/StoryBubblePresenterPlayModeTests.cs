@@ -87,11 +87,11 @@ namespace LakeSafe.Kai.Tests
                     "ready-to-go",
                     new StoryChapterAsset.BeatData("first", "First prompt", new[]
                     {
-                        new StoryChapterAsset.ChoiceData("first-correct", "First correct", true, "Keep going.")
+                        new StoryChapterAsset.ChoiceData("first-correct", "First correct", true, "Keep going.", EndingTheme.Prepared)
                     }),
                     new StoryChapterAsset.BeatData("second", "Second prompt", new[]
                     {
-                        new StoryChapterAsset.ChoiceData("second-correct", "Second correct", true, "Finished.")
+                        new StoryChapterAsset.ChoiceData("second-correct", "Second correct", true, "Finished.", EndingTheme.Prepared)
                     }))
             });
 
@@ -124,13 +124,13 @@ namespace LakeSafe.Kai.Tests
                     "ready-to-go",
                     new StoryChapterAsset.BeatData("ready", "Ready prompt", new[]
                     {
-                        new StoryChapterAsset.ChoiceData("ready-correct", "Ready correct", true, "Ready complete.")
+                        new StoryChapterAsset.ChoiceData("ready-correct", "Ready correct", true, "Ready complete.", EndingTheme.Prepared)
                     })),
                 CreateChapter(
                     "eyes-up",
                     new StoryChapterAsset.BeatData("eyes", "Eyes prompt", new[]
                     {
-                        new StoryChapterAsset.ChoiceData("eyes-correct", "Eyes correct", true, "Eyes complete.")
+                        new StoryChapterAsset.ChoiceData("eyes-correct", "Eyes correct", true, "Eyes complete.", EndingTheme.Prepared)
                     }))
             });
 
@@ -230,8 +230,8 @@ namespace LakeSafe.Kai.Tests
                 "ready-to-go",
                 new StoryChapterAsset.BeatData("fit", "Which jacket fit is safest?", new[]
                 {
-                    new StoryChapterAsset.ChoiceData("snug", "Snug", true, "Great fit."),
-                    new StoryChapterAsset.ChoiceData("loose", "Loose", false, "Choose a snug fit.")
+                    new StoryChapterAsset.ChoiceData("snug", "Snug", true, "Great fit.", EndingTheme.Prepared),
+                    new StoryChapterAsset.ChoiceData("loose", "Loose", false, "Choose a snug fit.", EndingTheme.None)
                 }));
 
             var director = CreateGameObject("Director").AddComponent<StoryDirector>();

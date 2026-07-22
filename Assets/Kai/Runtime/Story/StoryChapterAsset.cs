@@ -15,16 +15,18 @@ namespace LakeSafe.Kai
             [SerializeField] private string label;
             [SerializeField] private bool isCorrect;
             [SerializeField, TextArea] private string feedback;
+            [SerializeField] private EndingTheme endingTheme;
 
-            public ChoiceData(string id, string label, bool isCorrect, string feedback)
+            public ChoiceData(string id, string label, bool isCorrect, string feedback, EndingTheme endingTheme)
             {
                 this.id = id;
                 this.label = label;
                 this.isCorrect = isCorrect;
                 this.feedback = feedback;
+                this.endingTheme = endingTheme;
             }
 
-            public StoryChoice ToDefinition() => new StoryChoice(id, label, isCorrect, feedback);
+            public StoryChoice ToDefinition() => new StoryChoice(id, label, isCorrect, feedback, endingTheme);
         }
 
         [Serializable]

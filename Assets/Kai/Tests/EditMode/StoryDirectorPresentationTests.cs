@@ -78,12 +78,12 @@ namespace LakeSafe.Kai.Tests
             {
                 new StoryChapterAsset.BeatData("call", "What first?", new[]
                 {
-                    new StoryChapterAsset.ChoiceData("call-help", "Call for help", true, "Help is coming."),
-                    new StoryChapterAsset.ChoiceData("jump-in", "Jump in", false, "Stay on shore.")
+                    new StoryChapterAsset.ChoiceData("call-help", "Call for help", true, "Help is coming.", EndingTheme.Prepared),
+                    new StoryChapterAsset.ChoiceData("jump-in", "Jump in", false, "Stay on shore.", EndingTheme.None)
                 }),
                 new StoryChapterAsset.BeatData("throw", "What next?", new[]
                 {
-                    new StoryChapterAsset.ChoiceData("throw-ring", "Throw a ring", true, "Keep helping from shore.")
+                    new StoryChapterAsset.ChoiceData("throw-ring", "Throw a ring", true, "Keep helping from shore.", EndingTheme.Prepared)
                 })
             });
             createdObjects.Add(asset);

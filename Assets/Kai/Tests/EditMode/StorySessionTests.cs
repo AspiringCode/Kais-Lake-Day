@@ -41,6 +41,27 @@ namespace LakeSafe.Kai.Tests
             Assert.Throws<ArgumentException>(() => new StorySession(Chapter()).Submit("missing"));
         }
 
+        [Test]
+        public void SafeChoicesAdvanceAndUnsafeChoiceKeepsCurrentBeat()
+        {
+            var preparedSession = new StorySession(ChapterWithTwoSafeChoices());
+            var prepared = preparedSession.Submit("prepared");
+
+            Assert.That(prepared.BeatAdvanced, Is.True);
+
+            var guideSession = new StorySession(ChapterWithTwoSafeChoices());
+            var guide = guideSession.Submit("guide");
+
+            Assert.That(guide.BeatAdvanced, Is.True);
+
+            var unsafeSession = new StorySession(ChapterWithTwoSafeChoices());
+            var unsafeResult = unsafeSession.Submit("unsafe");
+
+            Assert.That(unsafeResult.BeatAdvanced, Is.False);
+            Assert.That(unsafeResult.AcceptedChoice, Is.Null);
+            Assert.That(unsafeSession.CurrentBeat.Id, Is.EqualTo("watch"));
+        }
+
         private static StoryChapter Chapter() => new StoryChapter(
             "help-safely",
             "Help Safely",
@@ -48,13 +69,26 @@ namespace LakeSafe.Kai.Tests
             {
                 new StoryBeat("call", "What first?", new[]
                 {
-                    new StoryChoice("call-help", "Call for help", true, "Help is coming."),
-                    new StoryChoice("jump-in", "Jump in", false, "Stay on shore and call for help.")
+                    new StoryChoice("call-help", "Call for help", true, "Help is coming.", EndingTheme.Prepared),
+                    new StoryChoice("jump-in", "Jump in", false, "Stay on shore and call for help.", EndingTheme.None)
                 }),
                 new StoryBeat("throw", "What next?", new[]
                 {
-                    new StoryChoice("throw-ring", "Throw a ring", true, "Keep helping from shore."),
-                    new StoryChoice("swim", "Swim out", false, "Stay on shore.")
+                    new StoryChoice("throw-ring", "Throw a ring", true, "Keep helping from shore.", EndingTheme.Prepared),
+                    new StoryChoice("swim", "Swim out", false, "Stay on shore.", EndingTheme.None)
+                })
+            });
+
+        private static StoryChapter ChapterWithTwoSafeChoices() => new StoryChapter(
+            "watching",
+            "Watching",
+            new[]
+            {
+                new StoryBeat("watch", "Choose", new[]
+                {
+                    new StoryChoice("prepared", "Prepare", true, "Ready.", EndingTheme.Prepared),
+                    new StoryChoice("guide", "Guide", true, "Helpful.", EndingTheme.Guide),
+                    new StoryChoice("unsafe", "Unsafe", false, "Try again.", EndingTheme.None)
                 })
             });
     }
