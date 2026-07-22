@@ -38,15 +38,16 @@ After generation, open `Assets/Kai/Scenes/KaiLakeDayGraybox.unity` in Unity.
 
 ## Manual smoke checklist
 
-1. Press Play and walk to every outer edge and along the shoreline.
-2. Confirm the camera follows without revealing the default Unity background.
-3. Visit a later landmark first and dismiss its friendly reminder.
-4. Complete each lesson using one wrong answer before the correct answer.
-5. Confirm Kai cannot move while a bubble or badge is open and always regains control afterward.
-6. Confirm the next landmark glows and completed landmarks show checks.
-7. Confirm the final badge appears and Continue Exploring restores movement.
-8. Repeat camera-edge checks in a wide and narrow Game view.
-9. Confirm the Console contains no red errors.
+1. Generate and open `KaiLakeDayGraybox`.
+2. Confirm each `E / Space - Explore` sign is readable at the standard zoom.
+3. Walk into one tree, rock, and every landmark body; confirm Kai stops at the visible footprint.
+4. Confirm every available landmark still activates before Kai touches its solid body.
+5. Choose an unsafe answer, read its supportive retry, and then choose either safe answer.
+6. Finish with a dominant theme and verify its title plus the ordered safe-choice recap.
+7. Replay with a tied theme total and verify `LakeSafe Champion`.
+8. Confirm unsafe attempts never appear in the recap.
+9. Continue Exploring and confirm movement returns.
+10. Confirm the Console contains no red errors.
 
 Build WebGL to `Builds/WebGL`:
 

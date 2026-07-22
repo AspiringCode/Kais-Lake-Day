@@ -10,6 +10,12 @@ namespace LakeSafe.Kai.Tests
     public sealed class KaiPlayableLoopPlayModeTests
     {
         private const string SceneName = "KaiLakeDayGraybox";
+        private static readonly string[] ObstacleSolidPaths =
+        {
+            "World/Decorations/Tree West/Solid Collider",
+            "World/Decorations/Rock Center/Solid Collider",
+            "World/Landmarks/ready-to-go/Solid Collider"
+        };
 
         [UnityTest]
         public IEnumerator GeneratedSceneCompletesTheFullPlayableLoop()
@@ -23,6 +29,7 @@ namespace LakeSafe.Kai.Tests
             var badge = SingleComponent<BadgeScreen>();
             var player = SingleComponent<PlayerController>();
             var badgeContent = SingleObjectNamed("Badge Content");
+            var recap = SingleObjectNamed("Recap");
             var readyView = Landmark("ready-to-go");
             var eyesView = Landmark("eyes-up");
             var helpView = Landmark("help-safely");
@@ -50,22 +57,16 @@ namespace LakeSafe.Kai.Tests
             Assert.That(helpView.Status, Is.EqualTo(LandmarkStatus.Waiting));
 
             Assert.That(guide.TryInteract("eyes-up", eyesAnchor), Is.True);
-            director.Submit("go-alone");
-            presenter.ActivateAction();
-            director.Submit("get-adult");
+            director.Submit("take-turn");
             presenter.ActivateAction();
 
             Assert.That(eyesView.Status, Is.EqualTo(LandmarkStatus.Complete));
             Assert.That(helpView.Status, Is.EqualTo(LandmarkStatus.Available));
 
             Assert.That(guide.TryInteract("help-safely", helpAnchor), Is.True);
-            director.Submit("jump-in");
-            presenter.ActivateAction();
             director.Submit("call-help");
             presenter.ActivateAction();
-            director.Submit("swim-out");
-            presenter.ActivateAction();
-            director.Submit("throw-ring");
+            director.Submit("reach-pole");
             presenter.ActivateAction();
 
             Assert.That(badgeContent.activeSelf, Is.True);
@@ -73,6 +74,23 @@ namespace LakeSafe.Kai.Tests
             Assert.That(readyView.Status, Is.EqualTo(LandmarkStatus.Complete));
             Assert.That(eyesView.Status, Is.EqualTo(LandmarkStatus.Complete));
             Assert.That(helpView.Status, Is.EqualTo(LandmarkStatus.Complete));
+
+            var ending = director.ResolveEnding();
+            Assert.That(ending.Choices.Select(choice => choice.ChoiceId), Is.EqualTo(new[]
+            {
+                "snug", "take-turn", "call-help", "reach-pole"
+            }));
+            Assert.That(ending.Title, Is.EqualTo("Thoughtful Lake Steward"));
+            Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Steward), Is.EqualTo(2));
+            Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Prepared), Is.EqualTo(1));
+            Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Guide), Is.EqualTo(1));
+            AssertRecapOrder(
+                Text(recap),
+                "Wear a snug life jacket",
+                "Take turns as the focused watcher",
+                "Call loudly for adult help",
+                "Pass a long pole from shore");
+            Assert.That(Text(recap), Does.Not.Contain("The loose life jacket"));
 
             var completeChecks = ObjectsNamed("Complete Check");
             Assert.That(completeChecks, Has.Count.EqualTo(3));
@@ -106,12 +124,82 @@ namespace LakeSafe.Kai.Tests
             Assert.That(body.position.x, Is.LessThan(shoreline.bounds.min.x));
         }
 
+        [UnityTest]
+        public IEnumerator GeneratedSceneObstacleSolidsStopKaiAtTheirVisibleFootprint()
+        {
+            foreach (var solidPath in ObstacleSolidPaths)
+            {
+                SceneManager.LoadScene(SceneName, LoadSceneMode.Single);
+                yield return null;
+
+                var player = SingleComponent<PlayerController>();
+                var playerCollider = player.GetComponent<Collider2D>();
+                var body = player.GetComponent<Rigidbody2D>();
+                var solid = GameObject.Find(solidPath).GetComponent<Collider2D>();
+                Assert.That(solid, Is.Not.Null, $"Expected solid collider at {solidPath}.");
+
+                player.enabled = false;
+                body.position = new Vector2(
+                    solid.bounds.min.x - playerCollider.bounds.extents.x - 0.05f,
+                    solid.bounds.center.y);
+                body.linearVelocity = Vector2.right * 8f;
+                Physics2D.SyncTransforms();
+                yield return WaitForPhysicsSteps(10);
+
+                Assert.That(playerCollider.bounds.max.x, Is.LessThanOrEqualTo(solid.bounds.min.x + 0.02f), solidPath);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GeneratedSceneLandmarkPromptActivatesBeforeKaiTouchesItsSolidBody()
+        {
+            SceneManager.LoadScene(SceneName, LoadSceneMode.Single);
+            yield return null;
+
+            var player = SingleComponent<PlayerController>();
+            var playerCollider = player.GetComponent<Collider2D>();
+            var body = player.GetComponent<Rigidbody2D>();
+            var landmark = GameObject.Find("World/Landmarks/ready-to-go");
+            var solid = landmark.transform.Find("Solid Collider").GetComponent<Collider2D>();
+            var trigger = landmark.transform.Find("Interaction Zone").GetComponent<Collider2D>();
+            var prompt = landmark.transform.Find("Interaction Prompt").gameObject;
+            Assert.That(solid, Is.Not.Null);
+            Assert.That(trigger, Is.Not.Null);
+
+            player.enabled = false;
+            body.position = new Vector2(trigger.bounds.max.x - 0.1f, trigger.bounds.center.y);
+            body.linearVelocity = Vector2.zero;
+            Physics2D.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(prompt.activeSelf, Is.True);
+            Assert.That(playerCollider.bounds.Intersects(solid.bounds), Is.False);
+        }
+
         private static IEnumerator WaitForPhysicsSteps(int count)
         {
             for (var index = 0; index < count; index++)
             {
                 yield return new WaitForFixedUpdate();
             }
+        }
+
+        private static void AssertRecapOrder(string recap, params string[] labels)
+        {
+            var previousIndex = -1;
+            foreach (var label in labels)
+            {
+                var labelIndex = recap.IndexOf(label, System.StringComparison.Ordinal);
+                Assert.That(labelIndex, Is.GreaterThan(previousIndex), $"Expected recap label: {label}");
+                previousIndex = labelIndex;
+            }
+        }
+
+        private static string Text(GameObject gameObject)
+        {
+            var text = gameObject.GetComponent("TextMeshProUGUI");
+            Assert.That(text, Is.Not.Null, $"Expected {gameObject.name} to render with TextMeshProUGUI.");
+            return (string)text.GetType().GetProperty("text").GetValue(text);
         }
 
         private static T SingleComponent<T>() where T : Component
