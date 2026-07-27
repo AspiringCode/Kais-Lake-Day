@@ -162,7 +162,7 @@ namespace LakeSafe.Kai.Tests
             var fade = AssertObjectReferenceAssigned(badgeSerialized, "fade");
             Assert.That(endingTitle.name, Is.EqualTo("Ending Title"));
             Assert.That(catalog.name, Is.EqualTo("EndingPresentationCatalog"));
-            Assert.That(hero.name, Is.EqualTo("Hero Illustration"));
+            Assert.That(hero.name, Is.EqualTo("Hero Artwork"));
             Assert.That(nameplate.name, Is.EqualTo("Kai Nameplate"));
             Assert.That(line.name, Is.EqualTo("Cinematic Line"));
             Assert.That(recapPanelReference.name, Is.EqualTo("Recap Panel"));
@@ -265,19 +265,28 @@ namespace LakeSafe.Kai.Tests
                 AssertSolidCollider(GameObject.Find($"World/Colliders/{treeName}"));
             }
 
-            foreach (var rockName in new[] { "Rock West", "Rock Center", "Rock Shore" })
+            foreach (var rockName in new[] { "Rock West", "Rock Center" })
             {
                 AssertSolidCollider(GameObject.Find($"World/Colliders/{rockName}"));
             }
+            Assert.That(GameObject.Find("World/Colliders/Rock Shore"), Is.Null);
 
             foreach (var tileName in new[] { "Ground", "Path", "Water", "Tree", "Rock", "LowDecoration" })
             {
                 var tile = AssetDatabase.LoadAssetAtPath<Tile>(KaiWorldArtPaths.Tile(tileName));
                 Assert.That(tile, Is.Not.Null, tileName);
                 Assert.That(tile.sprite, Is.Not.Null, tileName);
-                Assert.That(tile.sprite.name, Is.EqualTo(tileName));
+                Assert.That(tile.sprite.name, Is.EqualTo(tileName == "Path" ? "LakePath" : tileName));
                 Assert.That(tile.colliderType, Is.EqualTo(Tile.ColliderType.None));
             }
+
+            var pathTile = AssetDatabase.LoadAssetAtPath<Tile>(KaiWorldArtPaths.Tile("Path"));
+            Assert.That(AssetDatabase.GetAssetPath(pathTile.sprite), Is.EqualTo(KaiWorldArtPaths.PathTexture));
+            var pathImporter = AssetImporter.GetAtPath(KaiWorldArtPaths.PathTexture) as TextureImporter;
+            Assert.That(pathImporter, Is.Not.Null);
+            Assert.That(pathImporter.spriteImportMode, Is.EqualTo(SpriteImportMode.Multiple));
+            Assert.That(pathImporter.spritePixelsPerUnit, Is.EqualTo(61f));
+            Assert.That(pathImporter.filterMode, Is.EqualTo(FilterMode.Point));
         }
 
         private static void AssertGeneratedEndingCatalog()
@@ -362,16 +371,14 @@ namespace LakeSafe.Kai.Tests
             foreach (var childName in requiredChildren)
                 Assert.That(badgeContent.Find(childName), Is.Not.Null, childName);
 
-            var hero = badgeContent.Find("Hero Illustration").GetComponent<Image>();
-            Assert.That(hero, Is.Null);
             var heroFrame = badgeContent.Find("Hero Illustration").GetComponent<RectTransform>();
             Assert.That(heroFrame.GetComponent<RectMask2D>(), Is.Not.Null);
             Assert.That(heroFrame.anchorMin, Is.EqualTo(Vector2.zero));
             Assert.That(heroFrame.anchorMax, Is.EqualTo(Vector2.one));
 
-            var hero = heroFrame.Find("Hero Artwork").GetComponent<Image>();
-            Assert.That(hero.preserveAspect, Is.True);
-            var heroFitter = hero.GetComponent<AspectRatioFitter>();
+            var heroArtwork = heroFrame.Find("Hero Artwork").GetComponent<Image>();
+            Assert.That(heroArtwork.preserveAspect, Is.True);
+            var heroFitter = heroArtwork.GetComponent<AspectRatioFitter>();
             Assert.That(heroFitter, Is.Not.Null);
             Assert.That(heroFitter.aspectMode, Is.EqualTo(AspectRatioFitter.AspectMode.EnvelopeParent));
 
@@ -439,16 +446,8 @@ namespace LakeSafe.Kai.Tests
                 Assert.That(IsInside(rect, badgeContent), Is.True, $"{rect.name} must fit {size}.");
             }
 
-            foreach (var overlay in new[]
-                     {
-                         title, nameplate, line, toggle, recapPanel, continueButton, replayButton
-                     })
-            {
-                Assert.That(
-                    Overlaps(hero, overlay),
-                    Is.False,
-                    $"{overlay.name} must not cover the illustration at {size}.");
-            }
+            Assert.That(hero.anchorMin, Is.EqualTo(Vector2.zero));
+            Assert.That(hero.anchorMax, Is.EqualTo(Vector2.one));
 
             Assert.That(Overlaps(title, recapPanel), Is.False, $"Title/recap overlap at {size}.");
             Assert.That(Overlaps(line, toggle), Is.False, $"Line/toggle overlap at {size}.");

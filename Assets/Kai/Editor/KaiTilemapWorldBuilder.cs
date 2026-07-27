@@ -17,6 +17,7 @@ namespace LakeSafe.Kai.Editor
         {
             EnsureFolder("Assets/Kai/Art", "Environment");
             EnsureFolder("Assets/Kai/Art/Environment", "Tiles");
+            EnsurePathTextureImport();
 
             foreach (var tileName in TileNames)
             {
@@ -72,8 +73,7 @@ namespace LakeSafe.Kai.Editor
             foreach (var position in new[]
                      {
                          new Vector2Int(-8, -10),
-                         new Vector2Int(5, 8),
-                         new Vector2Int(12, -7)
+                         new Vector2Int(5, 8)
                      })
             {
                 highDecoration.SetTile(new Vector3Int(position.x, position.y, 0), rockTile);
@@ -102,9 +102,13 @@ namespace LakeSafe.Kai.Editor
 
         private static Tile EnsureTile(string name)
         {
-            var sprite = AssetDatabase.LoadAllAssetsAtPath(KaiWorldArtPaths.EnvironmentTexture)
-                .OfType<Sprite>()
-                .SingleOrDefault(candidate => candidate.name == name);
+            var sprite = name == "Path"
+                ? AssetDatabase.LoadAllAssetsAtPath(KaiWorldArtPaths.PathTexture)
+                    .OfType<Sprite>()
+                    .SingleOrDefault(candidate => candidate.name == "LakePath")
+                : AssetDatabase.LoadAllAssetsAtPath(KaiWorldArtPaths.EnvironmentTexture)
+                    .OfType<Sprite>()
+                    .SingleOrDefault(candidate => candidate.name == name);
             if (sprite == null)
             {
                 throw new InvalidDataException($"Missing environment sprite slice: {name}");
@@ -122,6 +126,32 @@ namespace LakeSafe.Kai.Editor
             tile.colliderType = Tile.ColliderType.None;
             EditorUtility.SetDirty(tile);
             return tile;
+        }
+
+        private static void EnsurePathTextureImport()
+        {
+            AssetDatabase.ImportAsset(KaiWorldArtPaths.PathTexture, ImportAssetOptions.ForceUpdate);
+            var importer = AssetImporter.GetAtPath(KaiWorldArtPaths.PathTexture) as TextureImporter;
+            if (importer == null)
+                throw new InvalidDataException($"Missing path texture importer: {KaiWorldArtPaths.PathTexture}");
+
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Multiple;
+            importer.spritePixelsPerUnit = 61f;
+            importer.filterMode = FilterMode.Point;
+            importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.spritesheet = new[]
+            {
+                new SpriteMetaData
+                {
+                    name = "LakePath",
+                    rect = new Rect(0f, 0f, 61f, 61f),
+                    alignment = (int)SpriteAlignment.Center,
+                    pivot = new Vector2(0.5f, 0.5f)
+                }
+            };
+            importer.SaveAndReimport();
         }
 
         private static Tilemap CreateLayer(Transform grid, string name, int sortingOrder)

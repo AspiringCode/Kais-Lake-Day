@@ -338,12 +338,6 @@ namespace LakeSafe.Kai.Editor
                 new Vector2(5f, 8f),
                 Vector2.zero,
                 new Vector2(1.1f, 0.8f) * 0.85f);
-            CreateSceneryCollider(
-                colliders,
-                "Rock Shore",
-                new Vector2(12f, -7f),
-                Vector2.zero,
-                new Vector2(1.5f, 0.8f) * 0.85f);
         }
 
         private static void CreateSceneryCollider(
@@ -561,9 +555,17 @@ namespace LakeSafe.Kai.Editor
             badgeContent.gameObject.AddComponent<CanvasGroup>();
             var badgeFade = badgeContent.gameObject.AddComponent<CanvasGroupFade>();
 
-            var hero = CreateImage("Hero Illustration", badgeContent.transform, Color.white);
+            var heroFrameObject = new GameObject("Hero Illustration", typeof(RectTransform), typeof(RectMask2D));
+            heroFrameObject.transform.SetParent(badgeContent.transform, false);
+            var heroFrame = heroFrameObject.GetComponent<RectTransform>();
+            Stretch(heroFrame, Vector2.zero, Vector2.one);
+
+            var hero = CreateImage("Hero Artwork", heroFrame, Color.white);
             hero.preserveAspect = true;
-            Stretch(hero.rectTransform, new Vector2(0.02f, 0.25f), new Vector2(0.98f, 0.79f));
+            var heroFitter = hero.gameObject.AddComponent<AspectRatioFitter>();
+            heroFitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            heroFitter.aspectRatio = 1672f / 941f;
+            Stretch(hero.rectTransform, Vector2.zero, Vector2.one);
 
             var lowerPanel = CreateImage(
                 "Epilogue Lower Panel",

@@ -31,7 +31,7 @@ namespace LakeSafe.Kai.Tests
             var badge = SingleComponent<BadgeScreen>();
             var player = SingleComponent<PlayerController>();
             var badgeContent = SingleObjectNamed("Badge Content");
-            var hero = SingleObjectNamed("Hero Illustration").GetComponent<Image>();
+            var hero = SingleObjectNamed("Hero Artwork").GetComponent<Image>();
             var title = SingleObjectNamed("Ending Title");
             var line = SingleObjectNamed("Cinematic Line");
             var recapPanel = SingleObjectNamed("Recap Panel");
@@ -167,7 +167,7 @@ namespace LakeSafe.Kai.Tests
             var badge = SingleComponent<BadgeScreen>();
             var player = SingleComponent<PlayerController>();
             var content = SingleObjectNamed("Badge Content").GetComponent<RectTransform>();
-            var hero = content.Find("Hero Illustration").GetComponent<Image>();
+            var hero = content.Find("Hero Illustration/Hero Artwork").GetComponent<Image>();
             var title = content.Find("Ending Title").GetComponent<RectTransform>();
             var nameplate = content.Find("Kai Nameplate").GetComponent<RectTransform>();
             var line = content.Find("Cinematic Line").GetComponent<RectTransform>();
