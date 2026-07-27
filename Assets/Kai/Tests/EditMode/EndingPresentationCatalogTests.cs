@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -8,6 +9,16 @@ namespace LakeSafe.Kai.Tests
 {
     public sealed class EndingPresentationCatalogTests
     {
+        private static readonly FieldInfo EntriesField = typeof(EndingPresentationCatalog)
+            .GetField("entries", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo HeroField = typeof(EndingPresentationCatalog.Entry)
+            .GetField("hero", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo TitleField = typeof(EndingPresentationCatalog.Entry)
+            .GetField("title", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo LineField = typeof(EndingPresentationCatalog.Entry)
+            .GetField("line", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo DescriptionField = typeof(EndingPresentationCatalog.Entry)
+            .GetField("description", BindingFlags.Instance | BindingFlags.NonPublic);
         private readonly List<Texture2D> createdTextures = new List<Texture2D>();
         private EndingPresentationCatalog catalog;
 
@@ -71,6 +82,43 @@ namespace LakeSafe.Kai.Tests
                 Throws.ArgumentException.With.Message.Contains("complete and unique"));
         }
 
+        [Test]
+        public void ConfigureRejectsNullEntry()
+        {
+            var entries = ValidEntries();
+            entries[3] = null;
+
+            Assert.That(
+                () => catalog.Configure(entries),
+                Throws.ArgumentException.With.Message.Contains("null entry"));
+        }
+
+        [Test]
+        public void ConfigureRejectsUndefinedOutcomeWhenADeclaredOutcomeIsMissing()
+        {
+            var entries = ValidEntries();
+            entries[3] = CreateEntry((EndingOutcome)999, "Undefined");
+
+            Assert.That(
+                () => catalog.Configure(entries),
+                Throws.ArgumentException.With.Message.Contains("declared EndingOutcome"));
+        }
+
+        [TestCase("hero", "hero sprite")]
+        [TestCase("title", "title")]
+        [TestCase("line", "line")]
+        [TestCase("description", "description")]
+        public void GetRejectsMalformedSerializedEntry(string field, string expectedMessage)
+        {
+            var entries = ValidEntries();
+            SetSerializedField(entries[0], field, field == "hero" ? null : "  ");
+            SetSerializedEntries(entries);
+
+            Assert.That(
+                () => catalog.Get(EndingOutcome.PreparedProtector),
+                Throws.InvalidOperationException.With.Message.Contains(expectedMessage));
+        }
+
         [TestCase("title")]
         [TestCase("line")]
         [TestCase("description")]
@@ -130,6 +178,24 @@ namespace LakeSafe.Kai.Tests
             texture.Apply();
             createdTextures.Add(texture);
             return Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), Vector2.one * 0.5f);
+        }
+
+        private void SetSerializedEntries(IEnumerable<EndingPresentationCatalog.Entry> entries) =>
+            EntriesField.SetValue(catalog, entries.ToArray());
+
+        private static void SetSerializedField(
+            EndingPresentationCatalog.Entry entry,
+            string field,
+            object value)
+        {
+            var fieldInfo = field == "hero"
+                ? HeroField
+                : field == "title"
+                    ? TitleField
+                    : field == "line"
+                        ? LineField
+                        : DescriptionField;
+            fieldInfo.SetValue(entry, value);
         }
     }
 }
