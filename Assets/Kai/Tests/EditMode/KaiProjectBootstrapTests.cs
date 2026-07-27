@@ -181,10 +181,6 @@ namespace LakeSafe.Kai.Tests
                     landmark.GetComponentsInChildren<Renderer>(true).Any(renderer => renderer.enabled),
                     Is.True,
                     $"{chapterIds[index]} must have a visible renderer.");
-                Assert.That(
-                    landmark.transform.Find("Visual").GetComponentsInChildren<MeshRenderer>(),
-                    Has.All.Matches<MeshRenderer>(renderer => renderer.sortingOrder == 10),
-                    $"{chapterIds[index]} visuals must share the high-decoration sorting order.");
 
                 var prompt = landmark.transform.Find("Interaction Prompt");
                 var promptText = prompt.Find("Prompt Text").GetComponent(GetTextMeshProType());

@@ -157,7 +157,8 @@ namespace LakeSafe.Kai.Editor
                 null,
                 PlayerStart,
                 Vector3.one,
-                new Color(0.96f, 0.72f, 0.25f));
+                new Color(0.96f, 0.72f, 0.25f),
+                10);
             player.AddComponent<BoxCollider2D>();
             var body = player.AddComponent<Rigidbody2D>();
             body.gravityScale = 0f;
@@ -289,10 +290,6 @@ namespace LakeSafe.Kai.Editor
             if (visualIndex == 0) CreateLifeJacketDock(visual);
             else if (visualIndex == 1) CreateWatcherPicnicArea(visual);
             else CreateRescueRingStation(visual);
-            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
-            {
-                renderer.sortingOrder = 10;
-            }
 
             if (visualIndex == 0) CreateSolidCollider(landmark.transform, new Vector2(0f, -0.5f), new Vector2(3.6f, 1.3f));
             else if (visualIndex == 1) CreateSolidCollider(landmark.transform, new Vector2(0f, -0.15f), new Vector2(3.6f, 1.45f));
@@ -361,25 +358,25 @@ namespace LakeSafe.Kai.Editor
 
         private static void CreateLifeJacketDock(Transform visual)
         {
-            CreateYAxisSortedQuad("Dock", visual, new Vector3(0f, -0.5f, 0f), new Vector3(3.6f, 1.3f, 1f), new Color(0.56f, 0.34f, 0.17f));
-            CreateYAxisSortedQuad("Life Jacket Body", visual, new Vector3(0f, 0.45f, -0.2f), new Vector3(1.5f, 1.7f, 1f), new Color(1f, 0.42f, 0.08f));
-            CreateYAxisSortedQuad("Life Jacket Belt", visual, new Vector3(0f, 0.25f, -0.3f), new Vector3(1.7f, 0.22f, 1f), new Color(0.18f, 0.18f, 0.18f));
+            CreateYAxisSortedQuad("Dock", visual, new Vector3(0f, -0.5f, 0f), new Vector3(3.6f, 1.3f, 1f), new Color(0.56f, 0.34f, 0.17f), 0);
+            CreateYAxisSortedQuad("Life Jacket Body", visual, new Vector3(0f, 0.45f, -0.2f), new Vector3(1.5f, 1.7f, 1f), new Color(1f, 0.42f, 0.08f), 1);
+            CreateYAxisSortedQuad("Life Jacket Belt", visual, new Vector3(0f, 0.25f, -0.3f), new Vector3(1.7f, 0.22f, 1f), new Color(0.18f, 0.18f, 0.18f), 2);
         }
 
         private static void CreateWatcherPicnicArea(Transform visual)
         {
             var wood = new Color(0.49f, 0.28f, 0.13f);
-            CreateYAxisSortedQuad("Table Top", visual, new Vector3(0f, 0.3f, 0f), new Vector3(3.3f, 0.65f, 1f), wood);
-            CreateYAxisSortedQuad("Bench Left", visual, new Vector3(0f, -0.5f, 0.05f), new Vector3(3.6f, 0.4f, 1f), wood);
-            CreateYAxisSortedQuad("Watcher Sign", visual, new Vector3(0f, 1.3f, -0.2f), new Vector3(2.3f, 0.8f, 1f), new Color(1f, 0.82f, 0.2f));
+            CreateYAxisSortedQuad("Bench Left", visual, new Vector3(0f, -0.5f, 0.05f), new Vector3(3.6f, 0.4f, 1f), wood, 0);
+            CreateYAxisSortedQuad("Table Top", visual, new Vector3(0f, 0.3f, 0f), new Vector3(3.3f, 0.65f, 1f), wood, 1);
+            CreateYAxisSortedQuad("Watcher Sign", visual, new Vector3(0f, 1.3f, -0.2f), new Vector3(2.3f, 0.8f, 1f), new Color(1f, 0.82f, 0.2f), 2);
         }
 
         private static void CreateRescueRingStation(Transform visual)
         {
-            CreateYAxisSortedQuad("Station Post", visual, new Vector3(0f, -0.55f, 0.05f), new Vector3(0.35f, 2.6f, 1f), Color.white);
-            CreateYAxisSortedQuad("Ring White", visual, new Vector3(0f, 0.55f, -0.1f), new Vector3(2.5f, 2.5f, 1f), Color.white);
-            CreateYAxisSortedQuad("Ring Red", visual, new Vector3(0f, 0.55f, -0.2f), new Vector3(2f, 2f, 1f), new Color(0.9f, 0.12f, 0.1f));
-            CreateYAxisSortedQuad("Ring Center", visual, new Vector3(0f, 0.55f, -0.3f), new Vector3(0.85f, 0.85f, 1f), GrassColor);
+            CreateYAxisSortedQuad("Station Post", visual, new Vector3(0f, -0.55f, 0.05f), new Vector3(0.35f, 2.6f, 1f), Color.white, 0);
+            CreateYAxisSortedQuad("Ring White", visual, new Vector3(0f, 0.55f, -0.1f), new Vector3(2.5f, 2.5f, 1f), Color.white, 1);
+            CreateYAxisSortedQuad("Ring Red", visual, new Vector3(0f, 0.55f, -0.2f), new Vector3(2f, 2f, 1f), new Color(0.9f, 0.12f, 0.1f), 2);
+            CreateYAxisSortedQuad("Ring Center", visual, new Vector3(0f, 0.55f, -0.3f), new Vector3(0.85f, 0.85f, 1f), GrassColor, 3);
         }
 
         private static void CreateUi(
@@ -614,10 +611,11 @@ namespace LakeSafe.Kai.Editor
             Transform parent,
             Vector3 position,
             Vector3 scale,
-            Color color)
+            Color color,
+            int sortingOrder)
         {
             var quad = CreateQuad(name, parent, position, scale, color, true, "Sprites/Default");
-            quad.GetComponent<MeshRenderer>().sortingOrder = 10;
+            quad.GetComponent<MeshRenderer>().sortingOrder = sortingOrder;
             return quad;
         }
 

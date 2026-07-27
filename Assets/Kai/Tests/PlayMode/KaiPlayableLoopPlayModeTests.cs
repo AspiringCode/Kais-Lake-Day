@@ -171,21 +171,18 @@ namespace LakeSafe.Kai.Tests
             Assert.That(highDecoration.sortingOrder, Is.EqualTo(10));
             AssertTransparent(highDecoration);
 
-            foreach (var chapterId in new[] { "ready-to-go", "eyes-up", "help-safely" })
-            {
-                var visual = GameObject.Find($"World/Landmarks/{chapterId}/Visual");
-                var sortingGroup = visual.GetComponent<SortingGroup>();
-                Assert.That(sortingGroup, Is.Not.Null, chapterId);
-                Assert.That(sortingGroup.sortingOrder, Is.EqualTo(10), chapterId);
-
-                var renderers = visual.GetComponentsInChildren<MeshRenderer>();
-                Assert.That(renderers, Is.Not.Empty, chapterId);
-                foreach (var renderer in renderers)
-                {
-                    Assert.That(renderer.sortingOrder, Is.EqualTo(10), renderer.name);
-                    AssertTransparent(renderer);
-                }
-            }
+            AssertLandmarkSorting(
+                "ready-to-go",
+                new[] { "Dock", "Life Jacket Body", "Life Jacket Belt" },
+                new[] { 0, 1, 2 });
+            AssertLandmarkSorting(
+                "eyes-up",
+                new[] { "Bench Left", "Table Top", "Watcher Sign" },
+                new[] { 0, 1, 2 });
+            AssertLandmarkSorting(
+                "help-safely",
+                new[] { "Station Post", "Ring White", "Ring Red", "Ring Center" },
+                new[] { 0, 1, 2, 3 });
         }
 
         [UnityTest]
@@ -276,6 +273,22 @@ namespace LakeSafe.Kai.Tests
                 renderer.sharedMaterial.renderQueue,
                 Is.GreaterThanOrEqualTo((int)RenderQueue.Transparent),
                 renderer.name);
+        }
+
+        private static void AssertLandmarkSorting(string chapterId, string[] childNames, int[] sortingOrders)
+        {
+            var visual = GameObject.Find($"World/Landmarks/{chapterId}/Visual");
+            var sortingGroup = visual.GetComponent<SortingGroup>();
+            Assert.That(sortingGroup, Is.Not.Null, chapterId);
+            Assert.That(sortingGroup.sortingOrder, Is.EqualTo(10), chapterId);
+            Assert.That(childNames, Has.Length.EqualTo(sortingOrders.Length), chapterId);
+
+            for (var index = 0; index < childNames.Length; index++)
+            {
+                var renderer = visual.transform.Find(childNames[index]).GetComponent<MeshRenderer>();
+                Assert.That(renderer.sortingOrder, Is.EqualTo(sortingOrders[index]), childNames[index]);
+                AssertTransparent(renderer);
+            }
         }
 
         private static void AssertRecapOrder(string recap, params string[] labels)
