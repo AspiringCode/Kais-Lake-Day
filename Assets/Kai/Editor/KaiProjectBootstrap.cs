@@ -37,28 +37,54 @@ namespace LakeSafe.Kai.Editor
             EnsureFolder("Assets/Kai", "Scenes");
             var ready = Upsert("ReadyToGo", "ready-to-go", "Ready to Go", new[]
             {
-                Beat("jacket-fit", "Which life jacket is ready for the lake?",
-                    Choice("snug", "Wear a snug life jacket", true, "A snug life jacket helps keep you afloat.", EndingTheme.Prepared),
-                    Choice("buddy-check", "Ask an adult to check the fit", true, "A fit check helps everyone get ready safely.", EndingTheme.Guide),
-                    Choice("loose", "The loose life jacket", false, "Try again: a life jacket should be snug and buckled.", EndingTheme.None))
+                Beat("jacket-fit", "Which step helps Kai get the life jacket ready?",
+                    Choice("snug", "Put on and fasten the snug life jacket", true,
+                        "A snug, fastened life jacket is ready to help you float.", EndingTheme.Prepared),
+                    Choice("fit-check", "Ask a trusted adult to check the fit and straps", true,
+                        "A trusted adult can help make sure every strap fits securely.", EndingTheme.Guide),
+                    Choice("loose", "Wear it loose and leave the straps open", false,
+                        "Try again: a life jacket should be snug and fastened.", EndingTheme.None)),
+                Beat("conditions-plan", "What should Kai check before anyone enters the water?",
+                    Choice("check-conditions", "Check the weather, water, and shoreline", true,
+                        "Noticing changing conditions helps everyone choose a safer plan.", EndingTheme.Steward),
+                    Choice("adult-plan", "Agree on boundaries and the adult supervision plan", true,
+                        "A clear plan makes the lake day easier to enjoy safely.", EndingTheme.Prepared),
+                    Choice("rush-in", "Rush in before checking or telling an adult", false,
+                        "Pause and check the conditions and adult plan first.", EndingTheme.None))
             });
             var eyes = Upsert("EyesUp", "eyes-up", "Eyes Up", new[]
             {
-                Beat("adult-watch", "Another child is near the water alone. What should Kai do?",
-                    Choice("take-turn", "Take turns as the focused watcher", true, "Taking turns helps one watcher stay focused on the water.", EndingTheme.Steward),
-                    Choice("get-adult", "Ask a trusted adult to watch", true, "A trusted adult can keep focused eyes on the water.", EndingTheme.Guide),
-                    Choice("go-alone", "Go into the water too", false, "Stay ashore and get an attentive grown-up.", EndingTheme.None))
+                Beat("adult-watch", "How can the group make sure swimmers are watched?",
+                    Choice("named-watcher", "Ask a trusted adult to be the named watcher", true,
+                        "Naming the watcher makes responsibility clear.", EndingTheme.Guide),
+                    Choice("focused-watch", "Keep the watcher focused on swimmers and conditions", true,
+                        "Focused eyes can notice when a swimmer needs help.", EndingTheme.Steward),
+                    Choice("someone-watching", "Assume somebody is probably watching", false,
+                        "Try again: choose one trusted adult as the focused watcher.", EndingTheme.None)),
+                Beat("watcher-handoff", "The watcher needs a break. What should happen first?",
+                    Choice("confirm-ready", "Wait for the next watcher to confirm they are ready", true,
+                        "Waiting for confirmation prevents a gap in supervision.", EndingTheme.Prepared),
+                    Choice("say-handoff", "Clearly say who is taking over the watch", true,
+                        "A clear handoff helps every adult know who is watching.", EndingTheme.Guide),
+                    Choice("walk-away", "Walk away without telling anyone", false,
+                        "The current watcher stays until another adult clearly takes over.", EndingTheme.None))
             });
             var help = Upsert("HelpSafely", "help-safely", "Help Safely", new[]
             {
-                Beat("call", "Someone looks worried in the water. What comes first?",
-                    Choice("prepare-call", "Get the phone ready and call 911", true, "Preparing the call brings trained help quickly.", EndingTheme.Prepared),
-                    Choice("call-help", "Call loudly for adult help", true, "Calling first brings trained help.", EndingTheme.Guide),
-                    Choice("jump-in", "Jump into the water", false, "Stay on shore. Call for adult help.", EndingTheme.None)),
-                Beat("throw", "Help is coming. What can Kai do safely from shore?",
-                    Choice("throw-ring", "Throw the floating ring", true, "Throwing flotation helps from shore.", EndingTheme.Prepared),
-                    Choice("reach-pole", "Pass a long pole from shore", true, "Reaching from shore can help without entering the water.", EndingTheme.Steward),
-                    Choice("swim-out", "Swim out to the person", false, "Do not enter the water. Throw flotation from shore.", EndingTheme.None))
+                Beat("call", "Someone looks worried in the water. How can Kai call for help?",
+                    Choice("call-adult", "Call loudly for a trusted adult and point out the emergency", true,
+                        "Clear directions help a trusted adult respond quickly.", EndingTheme.Guide),
+                    Choice("call-911", "Call 911 and report the location and situation", true,
+                        "Accurate details help trained responders reach the right place.", EndingTheme.Steward),
+                    Choice("jump-in", "Enter the water for a solo rescue", false,
+                        "Stay ashore and call a trusted adult or emergency services.", EndingTheme.None)),
+                Beat("reach-throw", "Help is coming. What can Kai do safely from shore?",
+                    Choice("throw-ring", "Throw a flotation ring from a stable spot", true,
+                        "Prepared rescue equipment can help without entering the water.", EndingTheme.Prepared),
+                    Choice("reach-pole", "Offer a long pole while staying ashore", true,
+                        "Reaching from shore helps while keeping Kai out of danger.", EndingTheme.Steward),
+                    Choice("swim-out", "Swim out to the person", false,
+                        "Do not enter the water. Reach or throw from shore.", EndingTheme.None))
             });
 
             BuildScene(new[] { ready, eyes, help });

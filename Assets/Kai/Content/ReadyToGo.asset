@@ -16,20 +16,38 @@ MonoBehaviour:
   chapterTitle: Ready to Go
   beats:
   - id: jacket-fit
-    prompt: Which life jacket is ready for the lake?
+    prompt: Which step helps Kai get the life jacket ready?
     choices:
     - id: snug
-      label: Wear a snug life jacket
+      label: Put on and fasten the snug life jacket
       isCorrect: 1
-      feedback: A snug life jacket helps keep you afloat.
+      feedback: A snug, fastened life jacket is ready to help you float.
       endingTheme: 1
-    - id: buddy-check
-      label: Ask an adult to check the fit
+    - id: fit-check
+      label: Ask a trusted adult to check the fit and straps
       isCorrect: 1
-      feedback: A fit check helps everyone get ready safely.
+      feedback: A trusted adult can help make sure every strap fits securely.
       endingTheme: 3
     - id: loose
-      label: The loose life jacket
+      label: Wear it loose and leave the straps open
       isCorrect: 0
-      feedback: 'Try again: a life jacket should be snug and buckled.'
+      feedback: 'Try again: a life jacket should be snug and fastened.'
+      endingTheme: 0
+  - id: conditions-plan
+    prompt: What should Kai check before anyone enters the water?
+    choices:
+    - id: check-conditions
+      label: Check the weather, water, and shoreline
+      isCorrect: 1
+      feedback: Noticing changing conditions helps everyone choose a safer plan.
+      endingTheme: 2
+    - id: adult-plan
+      label: Agree on boundaries and the adult supervision plan
+      isCorrect: 1
+      feedback: A clear plan makes the lake day easier to enjoy safely.
+      endingTheme: 1
+    - id: rush-in
+      label: Rush in before checking or telling an adult
+      isCorrect: 0
+      feedback: Pause and check the conditions and adult plan first.
       endingTheme: 0

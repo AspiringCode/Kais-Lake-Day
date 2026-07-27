@@ -16,20 +16,38 @@ MonoBehaviour:
   chapterTitle: Eyes Up
   beats:
   - id: adult-watch
-    prompt: Another child is near the water alone. What should Kai do?
+    prompt: How can the group make sure swimmers are watched?
     choices:
-    - id: take-turn
-      label: Take turns as the focused watcher
+    - id: named-watcher
+      label: Ask a trusted adult to be the named watcher
       isCorrect: 1
-      feedback: Taking turns helps one watcher stay focused on the water.
-      endingTheme: 2
-    - id: get-adult
-      label: Ask a trusted adult to watch
-      isCorrect: 1
-      feedback: A trusted adult can keep focused eyes on the water.
+      feedback: Naming the watcher makes responsibility clear.
       endingTheme: 3
-    - id: go-alone
-      label: Go into the water too
+    - id: focused-watch
+      label: Keep the watcher focused on swimmers and conditions
+      isCorrect: 1
+      feedback: Focused eyes can notice when a swimmer needs help.
+      endingTheme: 2
+    - id: someone-watching
+      label: Assume somebody is probably watching
       isCorrect: 0
-      feedback: Stay ashore and get an attentive grown-up.
+      feedback: 'Try again: choose one trusted adult as the focused watcher.'
+      endingTheme: 0
+  - id: watcher-handoff
+    prompt: The watcher needs a break. What should happen first?
+    choices:
+    - id: confirm-ready
+      label: Wait for the next watcher to confirm they are ready
+      isCorrect: 1
+      feedback: Waiting for confirmation prevents a gap in supervision.
+      endingTheme: 1
+    - id: say-handoff
+      label: Clearly say who is taking over the watch
+      isCorrect: 1
+      feedback: A clear handoff helps every adult know who is watching.
+      endingTheme: 3
+    - id: walk-away
+      label: Walk away without telling anyone
+      isCorrect: 0
+      feedback: The current watcher stays until another adult clearly takes over.
       endingTheme: 0

@@ -16,38 +16,38 @@ MonoBehaviour:
   chapterTitle: Help Safely
   beats:
   - id: call
-    prompt: Someone looks worried in the water. What comes first?
+    prompt: Someone looks worried in the water. How can Kai call for help?
     choices:
-    - id: prepare-call
-      label: Get the phone ready and call 911
+    - id: call-adult
+      label: Call loudly for a trusted adult and point out the emergency
       isCorrect: 1
-      feedback: Preparing the call brings trained help quickly.
-      endingTheme: 1
-    - id: call-help
-      label: Call loudly for adult help
-      isCorrect: 1
-      feedback: Calling first brings trained help.
+      feedback: Clear directions help a trusted adult respond quickly.
       endingTheme: 3
+    - id: call-911
+      label: Call 911 and report the location and situation
+      isCorrect: 1
+      feedback: Accurate details help trained responders reach the right place.
+      endingTheme: 2
     - id: jump-in
-      label: Jump into the water
+      label: Enter the water for a solo rescue
       isCorrect: 0
-      feedback: Stay on shore. Call for adult help.
+      feedback: Stay ashore and call a trusted adult or emergency services.
       endingTheme: 0
-  - id: throw
+  - id: reach-throw
     prompt: Help is coming. What can Kai do safely from shore?
     choices:
     - id: throw-ring
-      label: Throw the floating ring
+      label: Throw a flotation ring from a stable spot
       isCorrect: 1
-      feedback: Throwing flotation helps from shore.
+      feedback: Prepared rescue equipment can help without entering the water.
       endingTheme: 1
     - id: reach-pole
-      label: Pass a long pole from shore
+      label: Offer a long pole while staying ashore
       isCorrect: 1
-      feedback: Reaching from shore can help without entering the water.
+      feedback: Reaching from shore helps while keeping Kai out of danger.
       endingTheme: 2
     - id: swim-out
       label: Swim out to the person
       isCorrect: 0
-      feedback: Do not enter the water. Throw flotation from shore.
+      feedback: Do not enter the water. Reach or throw from shore.
       endingTheme: 0

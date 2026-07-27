@@ -227,38 +227,60 @@ namespace LakeSafe.Kai.Tests
 
         private static void AssertGeneratedContent(StoryChapterAsset[] assets)
         {
-            var beats = assets
-                .SelectMany(asset => asset.ToDefinition().Beats)
-                .ToDictionary(beat => beat.Id);
+            var chapters = assets
+                .Select(asset => asset.ToDefinition())
+                .ToArray();
+            Assert.That(chapters, Has.All.Matches<StoryChapter>(chapter => chapter.Beats.Count == 2));
 
-            Assert.That(beats.Keys, Is.EquivalentTo(new[] { "jacket-fit", "adult-watch", "call", "throw" }));
-            foreach (var beat in beats.Values)
+            var beats = chapters.SelectMany(chapter => chapter.Beats).ToArray();
+            Assert.That(beats, Has.Length.EqualTo(6));
+            foreach (var beat in beats)
             {
-                Assert.That(beat.Choices, Has.Count.EqualTo(3), beat.Id);
-                Assert.That(beat.Choices.Count(choice => choice.IsCorrect), Is.EqualTo(2), beat.Id);
-                Assert.That(
-                    beat.Choices.Where(choice => choice.IsCorrect).Select(choice => choice.EndingTheme).Distinct().Count(),
-                    Is.EqualTo(2),
-                    beat.Id);
-                Assert.That(beat.Choices.Where(choice => choice.IsCorrect).Any(choice => choice.EndingTheme == EndingTheme.None), Is.False, beat.Id);
-                Assert.That(beat.Choices.Where(choice => !choice.IsCorrect).All(choice => choice.EndingTheme == EndingTheme.None), Is.True, beat.Id);
+                Assert.That(beat.Choices, Has.Count.EqualTo(3));
+                Assert.That(beat.Choices.Count(choice => choice.IsCorrect), Is.EqualTo(2));
+                Assert.That(beat.Choices.Where(choice => choice.IsCorrect)
+                    .Select(choice => choice.EndingTheme).Distinct().Count(), Is.EqualTo(2));
+                Assert.That(beat.Choices.Single(choice => !choice.IsCorrect).EndingTheme,
+                    Is.EqualTo(EndingTheme.None));
             }
 
-            AssertChoice(beats["jacket-fit"], "snug", "Wear a snug life jacket", true, "A snug life jacket helps keep you afloat.", EndingTheme.Prepared);
-            AssertChoice(beats["jacket-fit"], "buddy-check", "Ask an adult to check the fit", true, "A fit check helps everyone get ready safely.", EndingTheme.Guide);
-            AssertChoice(beats["jacket-fit"], "loose", "The loose life jacket", false, "Try again: a life jacket should be snug and buckled.", EndingTheme.None);
+            var counts = beats.SelectMany(beat => beat.Choices)
+                .Where(choice => choice.IsCorrect)
+                .GroupBy(choice => choice.EndingTheme)
+                .ToDictionary(group => group.Key, group => group.Count());
+            Assert.That(counts[EndingTheme.Prepared], Is.EqualTo(4));
+            Assert.That(counts[EndingTheme.Steward], Is.EqualTo(4));
+            Assert.That(counts[EndingTheme.Guide], Is.EqualTo(4));
 
-            AssertChoice(beats["adult-watch"], "take-turn", "Take turns as the focused watcher", true, "Taking turns helps one watcher stay focused on the water.", EndingTheme.Steward);
-            AssertChoice(beats["adult-watch"], "get-adult", "Ask a trusted adult to watch", true, "A trusted adult can keep focused eyes on the water.", EndingTheme.Guide);
-            AssertChoice(beats["adult-watch"], "go-alone", "Go into the water too", false, "Stay ashore and get an attentive grown-up.", EndingTheme.None);
+            var beatsById = beats.ToDictionary(beat => beat.Id);
+            Assert.That(beatsById.Keys, Is.EquivalentTo(new[]
+            {
+                "jacket-fit", "conditions-plan", "adult-watch", "watcher-handoff", "call", "reach-throw"
+            }));
 
-            AssertChoice(beats["call"], "prepare-call", "Get the phone ready and call 911", true, "Preparing the call brings trained help quickly.", EndingTheme.Prepared);
-            AssertChoice(beats["call"], "call-help", "Call loudly for adult help", true, "Calling first brings trained help.", EndingTheme.Guide);
-            AssertChoice(beats["call"], "jump-in", "Jump into the water", false, "Stay on shore. Call for adult help.", EndingTheme.None);
+            AssertChoice(beatsById["jacket-fit"], "snug", "Put on and fasten the snug life jacket", true, "A snug, fastened life jacket is ready to help you float.", EndingTheme.Prepared);
+            AssertChoice(beatsById["jacket-fit"], "fit-check", "Ask a trusted adult to check the fit and straps", true, "A trusted adult can help make sure every strap fits securely.", EndingTheme.Guide);
+            AssertChoice(beatsById["jacket-fit"], "loose", "Wear it loose and leave the straps open", false, "Try again: a life jacket should be snug and fastened.", EndingTheme.None);
 
-            AssertChoice(beats["throw"], "throw-ring", "Throw the floating ring", true, "Throwing flotation helps from shore.", EndingTheme.Prepared);
-            AssertChoice(beats["throw"], "reach-pole", "Pass a long pole from shore", true, "Reaching from shore can help without entering the water.", EndingTheme.Steward);
-            AssertChoice(beats["throw"], "swim-out", "Swim out to the person", false, "Do not enter the water. Throw flotation from shore.", EndingTheme.None);
+            AssertChoice(beatsById["conditions-plan"], "check-conditions", "Check the weather, water, and shoreline", true, "Noticing changing conditions helps everyone choose a safer plan.", EndingTheme.Steward);
+            AssertChoice(beatsById["conditions-plan"], "adult-plan", "Agree on boundaries and the adult supervision plan", true, "A clear plan makes the lake day easier to enjoy safely.", EndingTheme.Prepared);
+            AssertChoice(beatsById["conditions-plan"], "rush-in", "Rush in before checking or telling an adult", false, "Pause and check the conditions and adult plan first.", EndingTheme.None);
+
+            AssertChoice(beatsById["adult-watch"], "named-watcher", "Ask a trusted adult to be the named watcher", true, "Naming the watcher makes responsibility clear.", EndingTheme.Guide);
+            AssertChoice(beatsById["adult-watch"], "focused-watch", "Keep the watcher focused on swimmers and conditions", true, "Focused eyes can notice when a swimmer needs help.", EndingTheme.Steward);
+            AssertChoice(beatsById["adult-watch"], "someone-watching", "Assume somebody is probably watching", false, "Try again: choose one trusted adult as the focused watcher.", EndingTheme.None);
+
+            AssertChoice(beatsById["watcher-handoff"], "confirm-ready", "Wait for the next watcher to confirm they are ready", true, "Waiting for confirmation prevents a gap in supervision.", EndingTheme.Prepared);
+            AssertChoice(beatsById["watcher-handoff"], "say-handoff", "Clearly say who is taking over the watch", true, "A clear handoff helps every adult know who is watching.", EndingTheme.Guide);
+            AssertChoice(beatsById["watcher-handoff"], "walk-away", "Walk away without telling anyone", false, "The current watcher stays until another adult clearly takes over.", EndingTheme.None);
+
+            AssertChoice(beatsById["call"], "call-adult", "Call loudly for a trusted adult and point out the emergency", true, "Clear directions help a trusted adult respond quickly.", EndingTheme.Guide);
+            AssertChoice(beatsById["call"], "call-911", "Call 911 and report the location and situation", true, "Accurate details help trained responders reach the right place.", EndingTheme.Steward);
+            AssertChoice(beatsById["call"], "jump-in", "Enter the water for a solo rescue", false, "Stay ashore and call a trusted adult or emergency services.", EndingTheme.None);
+
+            AssertChoice(beatsById["reach-throw"], "throw-ring", "Throw a flotation ring from a stable spot", true, "Prepared rescue equipment can help without entering the water.", EndingTheme.Prepared);
+            AssertChoice(beatsById["reach-throw"], "reach-pole", "Offer a long pole while staying ashore", true, "Reaching from shore helps while keeping Kai out of danger.", EndingTheme.Steward);
+            AssertChoice(beatsById["reach-throw"], "swim-out", "Swim out to the person", false, "Do not enter the water. Reach or throw from shore.", EndingTheme.None);
         }
 
         private static void AssertChoice(

@@ -53,22 +53,26 @@ namespace LakeSafe.Kai.Tests
             presenter.ActivateAction();
             director.Submit("snug");
             presenter.ActivateAction();
+            director.Submit("check-conditions");
+            presenter.ActivateAction();
 
             Assert.That(readyView.Status, Is.EqualTo(LandmarkStatus.Complete));
             Assert.That(eyesView.Status, Is.EqualTo(LandmarkStatus.Available));
             Assert.That(helpView.Status, Is.EqualTo(LandmarkStatus.Waiting));
 
             Assert.That(guide.TryInteract("eyes-up", eyesAnchor), Is.True);
-            director.Submit("take-turn");
+            director.Submit("focused-watch");
+            presenter.ActivateAction();
+            director.Submit("confirm-ready");
             presenter.ActivateAction();
 
             Assert.That(eyesView.Status, Is.EqualTo(LandmarkStatus.Complete));
             Assert.That(helpView.Status, Is.EqualTo(LandmarkStatus.Available));
 
             Assert.That(guide.TryInteract("help-safely", helpAnchor), Is.True);
-            director.Submit("call-help");
+            director.Submit("call-adult");
             presenter.ActivateAction();
-            director.Submit("reach-pole");
+            director.Submit("throw-ring");
             presenter.ActivateAction();
 
             Assert.That(badgeContent.activeSelf, Is.True);
@@ -80,19 +84,23 @@ namespace LakeSafe.Kai.Tests
             var ending = director.ResolveEnding();
             Assert.That(ending.Choices.Select(choice => choice.ChoiceId), Is.EqualTo(new[]
             {
-                "snug", "take-turn", "call-help", "reach-pole"
+                "snug", "check-conditions", "focused-watch", "confirm-ready", "call-adult", "throw-ring"
             }));
-            Assert.That(ending.Title, Is.EqualTo("Thoughtful Lake Steward"));
+            Assert.That(ending.Choices, Has.Count.EqualTo(6));
+            Assert.That(ending.Choices.Any(choice => choice.ChoiceId == "loose"), Is.False);
+            Assert.That(ending.Title, Is.EqualTo("Prepared Protector"));
+            Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Prepared), Is.EqualTo(3));
             Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Steward), Is.EqualTo(2));
-            Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Prepared), Is.EqualTo(1));
             Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Guide), Is.EqualTo(1));
             AssertRecapOrder(
                 Text(recap),
-                "Wear a snug life jacket",
-                "Take turns as the focused watcher",
-                "Call loudly for adult help",
-                "Pass a long pole from shore");
-            Assert.That(Text(recap), Does.Not.Contain("The loose life jacket"));
+                "Put on and fasten the snug life jacket",
+                "Check the weather, water, and shoreline",
+                "Keep the watcher focused on swimmers and conditions",
+                "Wait for the next watcher to confirm they are ready",
+                "Call loudly for a trusted adult and point out the emergency",
+                "Throw a flotation ring from a stable spot");
+            Assert.That(Text(recap), Does.Not.Contain("Wear it loose and leave the straps open"));
 
             var completeChecks = ObjectsNamed("Complete Check");
             Assert.That(completeChecks, Has.Count.EqualTo(3));
