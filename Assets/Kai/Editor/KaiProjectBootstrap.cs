@@ -28,6 +28,14 @@ namespace LakeSafe.Kai.Editor
 
         private const string ContentFolder = "Assets/Kai/Content";
         private const string KaiTexturePath = "Assets/Kai/Art/Original/Kai/KaiExploration.png";
+        private const string EndingCatalogPath = ContentFolder + "/EndingPresentationCatalog.asset";
+        private static readonly string[] EndingTexturePaths =
+        {
+            "Assets/Kai/Art/Original/Endings/PreparedProtector.png",
+            "Assets/Kai/Art/Original/Endings/ThoughtfulLakeSteward.png",
+            "Assets/Kai/Art/Original/Endings/HelpfulTrailGuide.png",
+            "Assets/Kai/Art/Original/Endings/LakeSafeChampion.png"
+        };
         private static readonly string[] LandmarkTexturePaths =
         {
             "Assets/Kai/Art/Original/Landmarks/ReadyToGo.png",
@@ -94,7 +102,8 @@ namespace LakeSafe.Kai.Editor
                         "Do not enter the water. Reach or throw from shore.", EndingTheme.None))
             });
 
-            BuildScene(new[] { ready, eyes, help });
+            var endingCatalog = UpsertEndingPresentationCatalog();
+            BuildScene(new[] { ready, eyes, help }, endingCatalog);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
         }
@@ -125,7 +134,60 @@ namespace LakeSafe.Kai.Editor
             EndingTheme endingTheme) =>
             new StoryChapterAsset.ChoiceData(id, label, correct, feedback, endingTheme);
 
-        private static void BuildScene(StoryChapterAsset[] chapters)
+        private static EndingPresentationCatalog UpsertEndingPresentationCatalog()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<EndingPresentationCatalog>(EndingCatalogPath);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<EndingPresentationCatalog>();
+                AssetDatabase.CreateAsset(catalog, EndingCatalogPath);
+            }
+
+            var sprites = EndingTexturePaths
+                .Select(AssetDatabase.LoadAssetAtPath<Sprite>)
+                .ToArray();
+            if (sprites.Any(sprite => sprite == null))
+                throw new System.InvalidOperationException(
+                    "All four ending illustrations must be imported before generation.");
+
+            catalog.Configure(new[]
+            {
+                new EndingPresentationCatalog.Entry(
+                    EndingOutcome.PreparedProtector,
+                    sprites[0],
+                    "Prepared Protector",
+                    "Everything is checked. Now everyone can enjoy the lake with confidence.",
+                    "Kai tightens a life jacket beside organized safety gear at the dock.",
+                    new Color32(246, 161, 58, 255)),
+                new EndingPresentationCatalog.Entry(
+                    EndingOutcome.ThoughtfulLakeSteward,
+                    sprites[1],
+                    "Thoughtful Lake Steward",
+                    "I'll keep watch until you're ready—and then we'll hand it over clearly.",
+                    "Kai watches the shoreline while trusted adults complete a clear watcher handoff.",
+                    new Color32(78, 197, 165, 255)),
+                new EndingPresentationCatalog.Entry(
+                    EndingOutcome.HelpfulTrailGuide,
+                    sprites[2],
+                    "Helpful Trail Guide",
+                    "Call for help! Bring the ring—and everyone stays on shore.",
+                    "Kai directs helpers toward the phone and flotation ring while remaining ashore.",
+                    new Color32(77, 142, 232, 255)),
+                new EndingPresentationCatalog.Entry(
+                    EndingOutcome.LakeSafeChampion,
+                    sprites[3],
+                    "LakeSafe Champion",
+                    "Prepared, watchful, and ready to help—that's how we make lake days better.",
+                    "Kai's group enjoys a prepared, supervised lake day with rescue equipment nearby.",
+                    new Color32(242, 201, 76, 255))
+            });
+            EditorUtility.SetDirty(catalog);
+            return catalog;
+        }
+
+        private static void BuildScene(
+            StoryChapterAsset[] chapters,
+            EndingPresentationCatalog endingCatalog)
         {
             var scene = File.Exists(ScenePath)
                 ? EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single)
@@ -159,7 +221,12 @@ namespace LakeSafe.Kai.Editor
                 chapters.Select(chapter => chapter.ChapterId).ToArray(),
                 views.ToArray());
 
-            CreateUi(director, guide, player.GetComponent<PlayerController>(), worldCamera);
+            CreateUi(
+                director,
+                guide,
+                player.GetComponent<PlayerController>(),
+                worldCamera,
+                endingCatalog);
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -420,7 +487,8 @@ namespace LakeSafe.Kai.Editor
             StoryDirector director,
             LandmarkGuide guide,
             PlayerController playerController,
-            Camera worldCamera)
+            Camera worldCamera,
+            EndingPresentationCatalog endingCatalog)
         {
             var ui = new GameObject(
                 "UI",
@@ -488,35 +556,103 @@ namespace LakeSafe.Kai.Editor
             var muteToggle = CreateToggle("Mute Toggle", ui.transform, "Mute");
             Place(muteToggle.GetComponent<RectTransform>(), new Vector2(0.92f, 0.94f), new Vector2(150f, 54f));
 
-            var badgeContent = CreateImage("Badge Content", ui.transform, new Color(0.03f, 0.14f, 0.2f, 0.98f));
+            var badgeContent = CreateImage("Badge Content", ui.transform, new Color(0.025f, 0.075f, 0.11f, 1f));
             Stretch(badgeContent.rectTransform, Vector2.zero, Vector2.one);
+            badgeContent.gameObject.AddComponent<CanvasGroup>();
+            var badgeFade = badgeContent.gameObject.AddComponent<CanvasGroupFade>();
+
+            var hero = CreateImage("Hero Illustration", badgeContent.transform, Color.white);
+            hero.preserveAspect = true;
+            Stretch(hero.rectTransform, new Vector2(0.02f, 0.25f), new Vector2(0.98f, 0.79f));
+
+            var lowerPanel = CreateImage(
+                "Epilogue Lower Panel",
+                badgeContent.transform,
+                new Color(0.02f, 0.08f, 0.12f, 0.98f));
+            Stretch(lowerPanel.rectTransform, Vector2.zero, new Vector2(1f, 0.24f));
+
             var badgeTitle = CreateText(
                 "Ending Title",
                 badgeContent.transform,
-                "Lake Safety Badge Earned!",
-                52f,
+                string.Empty,
+                50f,
                 TextAlignmentOptions.Center);
-            Stretch(badgeTitle.rectTransform, new Vector2(0.15f, 0.72f), new Vector2(0.85f, 0.86f));
-            var badgeSummary = CreateText(
-                "Ending Summary",
+            Stretch(badgeTitle.rectTransform, new Vector2(0.05f, 0.895f), new Vector2(0.95f, 0.985f));
+
+            var nameplate = CreateText(
+                "Kai Nameplate",
                 badgeContent.transform,
-                "Kai made thoughtful lake-safety choices.",
-                30f,
-                TextAlignmentOptions.Center);
-            Stretch(badgeSummary.rectTransform, new Vector2(0.18f, 0.55f), new Vector2(0.82f, 0.69f));
+                "KAI",
+                28f,
+                TextAlignmentOptions.Left);
+            nameplate.fontStyle = FontStyles.Bold;
+            nameplate.characterSpacing = 8f;
+            Stretch(nameplate.rectTransform, new Vector2(0.035f, 0.145f), new Vector2(0.18f, 0.225f));
+
+            var cinematicLine = CreateText(
+                "Cinematic Line",
+                badgeContent.transform,
+                string.Empty,
+                27f,
+                TextAlignmentOptions.MidlineLeft);
+            Stretch(cinematicLine.rectTransform, new Vector2(0.035f, 0.025f), new Vector2(0.60f, 0.14f));
+
+            var recapToggle = CreateButton(
+                "Recap Toggle",
+                badgeContent.transform,
+                "What Kai learned",
+                22f);
+            Stretch(
+                recapToggle.GetComponent<RectTransform>(),
+                new Vector2(0.63f, 0.145f),
+                new Vector2(0.79f, 0.225f));
+            var recapToggleLabel = recapToggle.GetComponentInChildren<TextMeshProUGUI>();
+
+            var recapPanel = CreateImage(
+                "Recap Panel",
+                badgeContent.transform,
+                new Color(0.02f, 0.08f, 0.12f, 0.98f));
+            Stretch(recapPanel.rectTransform, new Vector2(0.08f, 0.805f), new Vector2(0.92f, 0.885f));
+            var recapMask = recapPanel.gameObject.AddComponent<Mask>();
+            recapMask.showMaskGraphic = true;
+            var recapScroll = recapPanel.gameObject.AddComponent<ScrollRect>();
+            recapScroll.horizontal = false;
+            recapScroll.vertical = true;
+            recapScroll.movementType = ScrollRect.MovementType.Clamped;
+            recapScroll.viewport = recapPanel.rectTransform;
+
             var recap = CreateText(
                 "Recap",
-                badgeContent.transform,
-                "Life jacket ready. Grown-up watching. Call and throw - don't go.",
-                27f,
-                TextAlignmentOptions.Center);
-            Stretch(recap.rectTransform, new Vector2(0.18f, 0.34f), new Vector2(0.82f, 0.52f));
+                recapPanel.transform,
+                string.Empty,
+                21f,
+                TextAlignmentOptions.TopLeft);
+            recap.rectTransform.anchorMin = new Vector2(0f, 1f);
+            recap.rectTransform.anchorMax = new Vector2(1f, 1f);
+            recap.rectTransform.pivot = new Vector2(0.5f, 1f);
+            recap.rectTransform.anchoredPosition = new Vector2(0f, -8f);
+            recap.rectTransform.sizeDelta = new Vector2(-28f, 300f);
+            recapScroll.content = recap.rectTransform;
+
             var continueExploringButton = CreateButton(
                 "Continue Exploring",
                 badgeContent.transform,
                 "Continue Exploring",
-                28f);
-            Place(continueExploringButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0.30f), new Vector2(340f, 72f));
+                22f);
+            Stretch(
+                continueExploringButton.GetComponent<RectTransform>(),
+                new Vector2(0.63f, 0.035f),
+                new Vector2(0.79f, 0.125f));
+
+            var endingReplayButton = CreateButton(
+                "Replay",
+                badgeContent.transform,
+                "Replay",
+                22f);
+            Stretch(
+                endingReplayButton.GetComponent<RectTransform>(),
+                new Vector2(0.81f, 0.035f),
+                new Vector2(0.97f, 0.125f));
 
             var dialogue = ui.AddComponent<DialoguePanel>();
             var choices = ui.AddComponent<ChoicePanel>();
@@ -526,7 +662,18 @@ namespace LakeSafe.Kai.Editor
 
             dialogue.Configure(director, caption);
             choices.Configure(director, choiceTemplate, choicesObject.transform);
-            badge.Configure(badgeContent.gameObject, playerController, badgeTitle, badgeSummary, recap);
+            badge.Configure(
+                badgeContent.gameObject,
+                playerController,
+                endingCatalog,
+                hero,
+                badgeTitle,
+                nameplate,
+                cinematicLine,
+                recapPanel.gameObject,
+                recap,
+                recapToggleLabel,
+                badgeFade);
             mute.Configure(muteToggle);
             presenter.Configure(
                 director,
@@ -541,11 +688,13 @@ namespace LakeSafe.Kai.Editor
                 actionLabel,
                 badge);
             UnityEventTools.AddPersistentListener(replayButton.onClick, dialogue.ReplayNarration);
+            UnityEventTools.AddPersistentListener(recapToggle.onClick, badge.ToggleRecap);
             UnityEventTools.AddPersistentListener(continueExploringButton.onClick, badge.Dismiss);
 
             bubble.gameObject.SetActive(false);
             choiceTemplate.gameObject.SetActive(false);
             actionButton.gameObject.SetActive(false);
+            recapPanel.gameObject.SetActive(false);
             badgeContent.gameObject.SetActive(false);
             ui.SetActive(true);
         }

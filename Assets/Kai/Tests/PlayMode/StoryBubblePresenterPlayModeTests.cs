@@ -71,7 +71,8 @@ namespace LakeSafe.Kai.Tests
             Assert.That(fixture.BadgeContent.activeSelf, Is.True);
             Assert.That(fixture.Player.ControlsEnabled, Is.False);
             Assert.That(Text(fixture.BadgeTitle), Is.EqualTo("Prepared Protector"));
-            Assert.That(Text(fixture.BadgeRecap), Is.EqualTo("Kai's Lake Day\n- Snug: Great fit."));
+            Assert.That(Text(fixture.BadgeLine), Is.EqualTo("Prepared line."));
+            Assert.That(Text(fixture.BadgeRecap), Is.EqualTo("- Snug: Great fit."));
 
             fixture.Badge.Dismiss();
 
@@ -279,12 +280,34 @@ namespace LakeSafe.Kai.Tests
 
             var badgeObject = CreateGameObject("Badge");
             var badge = badgeObject.AddComponent<BadgeScreen>();
-            var badgeContent = CreateGameObject("Badge Content");
+            var badgeContent = CreateRectGameObject("Badge Content");
+            badgeContent.AddComponent<CanvasGroup>();
             badgeContent.transform.SetParent(canvasObject.transform, false);
             var badgeTitle = CreateText(badgeContent.transform, "Badge Title");
-            var badgeSummary = CreateText(badgeContent.transform, "Badge Summary");
+            var badgeNameplate = CreateText(badgeContent.transform, "Badge Nameplate");
+            var badgeLine = CreateText(badgeContent.transform, "Badge Line");
+            var badgeHero = CreateRectGameObject("Badge Hero").AddComponent<Image>();
+            badgeHero.transform.SetParent(badgeContent.transform, false);
+            var badgeRecapPanel = CreateGameObject("Badge Recap Panel");
+            badgeRecapPanel.transform.SetParent(badgeContent.transform, false);
             var badgeRecap = CreateText(badgeContent.transform, "Badge Recap");
-            Invoke(badge, "Configure", badgeContent, player, badgeTitle, badgeSummary, badgeRecap);
+            var badgeRecapToggleLabel = CreateText(badgeContent.transform, "Badge Recap Toggle Label");
+            var badgeFade = badgeContent.AddComponent(
+                Type.GetType("LakeSafe.Kai.CanvasGroupFade, LakeSafe.Kai.Runtime", true));
+            Invoke(
+                badge,
+                "Configure",
+                badgeContent,
+                player,
+                CreateEndingCatalog(),
+                badgeHero,
+                badgeTitle,
+                badgeNameplate,
+                badgeLine,
+                badgeRecapPanel,
+                badgeRecap,
+                badgeRecapToggleLabel,
+                badgeFade);
 
             var presenterObject = CreateGameObject("Presenter");
             presenterObject.SetActive(false);
@@ -323,7 +346,7 @@ namespace LakeSafe.Kai.Tests
                 badge,
                 badgeContent,
                 badgeTitle,
-                badgeSummary,
+                badgeLine,
                 badgeRecap,
                 presenter,
                 anchor);
@@ -337,6 +360,44 @@ namespace LakeSafe.Kai.Tests
             createdObjects.Add(asset);
             asset.Configure(chapterId, chapterId, beats);
             return asset;
+        }
+
+        private EndingPresentationCatalog CreateEndingCatalog()
+        {
+            var catalog = ScriptableObject.CreateInstance<EndingPresentationCatalog>();
+            createdObjects.Add(catalog);
+            catalog.Configure(new[]
+            {
+                EndingEntry(EndingOutcome.PreparedProtector, "Prepared Protector", "Prepared line."),
+                EndingEntry(EndingOutcome.ThoughtfulLakeSteward, "Thoughtful Lake Steward", "Steward line."),
+                EndingEntry(EndingOutcome.HelpfulTrailGuide, "Helpful Trail Guide", "Guide line."),
+                EndingEntry(EndingOutcome.LakeSafeChampion, "LakeSafe Champion", "Champion line.")
+            });
+            return catalog;
+        }
+
+        private EndingPresentationCatalog.Entry EndingEntry(
+            EndingOutcome outcome,
+            string title,
+            string line) =>
+            new EndingPresentationCatalog.Entry(
+                outcome,
+                CreateSprite(title),
+                title,
+                line,
+                $"{title} description.",
+                Color.cyan);
+
+        private Sprite CreateSprite(string name)
+        {
+            var texture = new Texture2D(1, 1) { name = $"{name} Texture" };
+            texture.SetPixel(0, 0, Color.white);
+            texture.Apply();
+            var sprite = Sprite.Create(texture, new Rect(0f, 0f, 1f, 1f), Vector2.one * 0.5f);
+            sprite.name = name;
+            createdObjects.Add(sprite);
+            createdObjects.Add(texture);
+            return sprite;
         }
 
         private Button CreateButton(string name, out Component label)
@@ -412,7 +473,7 @@ namespace LakeSafe.Kai.Tests
                 BadgeScreen badge,
                 GameObject badgeContent,
                 Component badgeTitle,
-                Component badgeSummary,
+                Component badgeLine,
                 Component badgeRecap,
                 StoryBubblePresenter presenter,
                 Transform anchor)
@@ -432,7 +493,7 @@ namespace LakeSafe.Kai.Tests
                 Badge = badge;
                 BadgeContent = badgeContent;
                 BadgeTitle = badgeTitle;
-                BadgeSummary = badgeSummary;
+                BadgeLine = badgeLine;
                 BadgeRecap = badgeRecap;
                 Presenter = presenter;
                 Anchor = anchor;
@@ -453,7 +514,7 @@ namespace LakeSafe.Kai.Tests
             public BadgeScreen Badge { get; }
             public GameObject BadgeContent { get; }
             public Component BadgeTitle { get; }
-            public Component BadgeSummary { get; }
+            public Component BadgeLine { get; }
             public Component BadgeRecap { get; }
             public StoryBubblePresenter Presenter { get; }
             public Transform Anchor { get; }

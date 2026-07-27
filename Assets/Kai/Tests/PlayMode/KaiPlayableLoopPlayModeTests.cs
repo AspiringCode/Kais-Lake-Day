@@ -31,6 +31,10 @@ namespace LakeSafe.Kai.Tests
             var badge = SingleComponent<BadgeScreen>();
             var player = SingleComponent<PlayerController>();
             var badgeContent = SingleObjectNamed("Badge Content");
+            var hero = SingleObjectNamed("Hero Illustration").GetComponent<Image>();
+            var title = SingleObjectNamed("Ending Title");
+            var line = SingleObjectNamed("Cinematic Line");
+            var recapPanel = SingleObjectNamed("Recap Panel");
             var recap = SingleObjectNamed("Recap");
             var readyView = Landmark("ready-to-go");
             var eyesView = Landmark("eyes-up");
@@ -77,6 +81,14 @@ namespace LakeSafe.Kai.Tests
 
             Assert.That(badgeContent.activeSelf, Is.True);
             Assert.That(player.ControlsEnabled, Is.False);
+            Assert.That(badge.CurrentPresentation.Outcome, Is.EqualTo(EndingOutcome.PreparedProtector));
+            Assert.That(hero.sprite, Is.SameAs(badge.CurrentPresentation.Hero));
+            Assert.That(hero.sprite.name, Is.EqualTo("PreparedProtector"));
+            Assert.That(Text(title), Is.EqualTo("Prepared Protector"));
+            Assert.That(
+                Text(line),
+                Is.EqualTo("Everything is checked. Now everyone can enjoy the lake with confidence."));
+            Assert.That(recapPanel.activeSelf, Is.False);
             Assert.That(readyView.Status, Is.EqualTo(LandmarkStatus.Complete));
             Assert.That(eyesView.Status, Is.EqualTo(LandmarkStatus.Complete));
             Assert.That(helpView.Status, Is.EqualTo(LandmarkStatus.Complete));
@@ -92,6 +104,8 @@ namespace LakeSafe.Kai.Tests
             Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Prepared), Is.EqualTo(3));
             Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Steward), Is.EqualTo(2));
             Assert.That(ending.Choices.Count(choice => choice.EndingTheme == EndingTheme.Guide), Is.EqualTo(1));
+            badge.ToggleRecap();
+            Assert.That(recapPanel.activeSelf, Is.True);
             AssertRecapOrder(
                 Text(recap),
                 "Put on and fasten the snug life jacket",
@@ -134,6 +148,134 @@ namespace LakeSafe.Kai.Tests
                 Assert.That(IsInside(choiceRect, bubble), Is.True, $"{choice.name} must remain inside the Story Bubble.");
                 Assert.That(Overlaps(choiceRect, replay), Is.False, $"{choice.name} must not overlap Replay.");
                 Assert.That(Overlaps(choiceRect, action), Is.False, $"{choice.name} must not overlap the Action Button.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GeneratedEpilogueKeepsEveryPresentationClearOfOverlayControls()
+        {
+            SceneManager.LoadScene(SceneName, LoadSceneMode.Single);
+            yield return null;
+
+            var canvas = SingleComponent<Canvas>();
+            var badge = SingleComponent<BadgeScreen>();
+            var player = SingleComponent<PlayerController>();
+            var content = SingleObjectNamed("Badge Content").GetComponent<RectTransform>();
+            var hero = content.Find("Hero Illustration").GetComponent<Image>();
+            var title = content.Find("Ending Title").GetComponent<RectTransform>();
+            var nameplate = content.Find("Kai Nameplate").GetComponent<RectTransform>();
+            var line = content.Find("Cinematic Line").GetComponent<RectTransform>();
+            var toggle = content.Find("Recap Toggle").GetComponent<RectTransform>();
+            var recapPanel = content.Find("Recap Panel").GetComponent<RectTransform>();
+            var continueButton = content.Find("Continue Exploring").GetComponent<RectTransform>();
+            var replayButton = content.Find("Replay").GetComponent<RectTransform>();
+            var record = new SafeChoiceRecord(
+                "ready-to-go",
+                "jacket-fit",
+                new StoryChoice(
+                    "snug",
+                    "Put on and fasten the snug life jacket",
+                    true,
+                    "A snug, fastened life jacket is ready to help you float.",
+                    EndingTheme.Prepared));
+            var expected = new[]
+            {
+                new
+                {
+                    Outcome = EndingOutcome.PreparedProtector,
+                    Sprite = "PreparedProtector",
+                    Title = "Prepared Protector",
+                    Line = "Everything is checked. Now everyone can enjoy the lake with confidence."
+                },
+                new
+                {
+                    Outcome = EndingOutcome.ThoughtfulLakeSteward,
+                    Sprite = "ThoughtfulLakeSteward",
+                    Title = "Thoughtful Lake Steward",
+                    Line = "I'll keep watch until you're ready—and then we'll hand it over clearly."
+                },
+                new
+                {
+                    Outcome = EndingOutcome.HelpfulTrailGuide,
+                    Sprite = "HelpfulTrailGuide",
+                    Title = "Helpful Trail Guide",
+                    Line = "Call for help! Bring the ring—and everyone stays on shore."
+                },
+                new
+                {
+                    Outcome = EndingOutcome.LakeSafeChampion,
+                    Sprite = "LakeSafeChampion",
+                    Title = "LakeSafe Champion",
+                    Line = "Prepared, watchful, and ready to help—that's how we make lake days better."
+                }
+            };
+
+            Assert.That(canvas.renderMode, Is.EqualTo(RenderMode.ScreenSpaceOverlay));
+            foreach (var size in new[]
+                     {
+                         new Vector2Int(1920, 1080),
+                         new Vector2Int(1680, 1050),
+                         new Vector2Int(1440, 1080)
+                     })
+            {
+                var gameViewSize = GameViewSizeSelection.Select(size.x, size.y);
+                try
+                {
+                    yield return null;
+                    Canvas.ForceUpdateCanvases();
+                    Assert.That(Screen.width, Is.EqualTo(size.x));
+                    Assert.That(Screen.height, Is.EqualTo(size.y));
+                    Assert.That(canvas.pixelRect.size, Is.EqualTo((Vector2)size));
+                    TestContext.WriteLine(
+                        $"Validated epilogue overlay at {Screen.width}x{Screen.height}; canvas {canvas.pixelRect.size}.");
+
+                    foreach (var item in expected)
+                    {
+                        badge.Show(new CampaignEnding(
+                            item.Outcome,
+                            EndingTheme.Prepared,
+                            "Legacy title",
+                            "Legacy summary",
+                            new[] { record }));
+                        Canvas.ForceUpdateCanvases();
+                        yield return null;
+
+                        Assert.That(hero.sprite.name, Is.EqualTo(item.Sprite));
+                        Assert.That(Text(title.gameObject), Is.EqualTo(item.Title));
+                        Assert.That(Text(line.gameObject), Is.EqualTo(item.Line));
+                        Assert.That(recapPanel.gameObject.activeSelf, Is.False);
+                        Assert.That(player.ControlsEnabled, Is.False);
+
+                        foreach (var rect in new[]
+                                 {
+                                     title, hero.rectTransform, nameplate, line, toggle, recapPanel,
+                                     continueButton, replayButton
+                                 })
+                        {
+                            Assert.That(
+                                IsInside(rect, content),
+                                Is.True,
+                                $"{rect.name} at {Screen.width}x{Screen.height}.");
+                        }
+
+                        foreach (var overlay in new[]
+                                 {
+                                     title, nameplate, line, toggle, recapPanel, continueButton, replayButton
+                                 })
+                        {
+                            Assert.That(
+                                Overlaps(hero.rectTransform, overlay),
+                                Is.False,
+                                $"{overlay.name} must not cover {item.Sprite} at {Screen.width}x{Screen.height}.");
+                        }
+
+                        badge.Dismiss();
+                    }
+                }
+                finally
+                {
+                    gameViewSize.Dispose();
+                }
             }
         }
 
@@ -344,5 +486,110 @@ namespace LakeSafe.Kai.Tests
                 .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
                 .Select(transform => transform.gameObject)
                 .ToArray();
+
+        private sealed class GameViewSizeSelection : System.IDisposable
+        {
+            private readonly object group;
+            private readonly object gameView;
+            private readonly System.Reflection.PropertyInfo selectedSizeIndex;
+            private readonly int customSizeIndex;
+            private readonly int previousSizeIndex;
+
+            private GameViewSizeSelection(
+                object group,
+                object gameView,
+                System.Reflection.PropertyInfo selectedSizeIndex,
+                int customSizeIndex,
+                int previousSizeIndex)
+            {
+                this.group = group;
+                this.gameView = gameView;
+                this.selectedSizeIndex = selectedSizeIndex;
+                this.customSizeIndex = customSizeIndex;
+                this.previousSizeIndex = previousSizeIndex;
+            }
+
+            public static GameViewSizeSelection Select(int width, int height)
+            {
+                const System.Reflection.BindingFlags instanceFlags =
+                    System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.Public |
+                    System.Reflection.BindingFlags.NonPublic;
+                const System.Reflection.BindingFlags staticFlags =
+                    System.Reflection.BindingFlags.Static |
+                    System.Reflection.BindingFlags.Public |
+                    System.Reflection.BindingFlags.NonPublic |
+                    System.Reflection.BindingFlags.FlattenHierarchy;
+                var editorAssemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+                var sizesType = editorAssemblies
+                    .Select(assembly => assembly.GetType("UnityEditor.GameViewSizes"))
+                    .First(type => type != null);
+                var groupType = editorAssemblies
+                    .Select(assembly => assembly.GetType("UnityEditor.GameViewSizeGroupType"))
+                    .First(type => type != null);
+                var sizeType = editorAssemblies
+                    .Select(assembly => assembly.GetType("UnityEditor.GameViewSize"))
+                    .First(type => type != null);
+                var sizeKindType = editorAssemblies
+                    .Select(assembly => assembly.GetType("UnityEditor.GameViewSizeType"))
+                    .First(type => type != null);
+                var viewType = editorAssemblies
+                    .Select(assembly => assembly.GetType("UnityEditor.GameView"))
+                    .First(type => type != null);
+                var editorWindowType = editorAssemblies
+                    .Select(assembly => assembly.GetType("UnityEditor.EditorWindow"))
+                    .First(type => type != null);
+
+                var sizes = sizesType.GetProperty("instance", staticFlags).GetValue(null);
+                var standalone = System.Enum.Parse(groupType, "Standalone");
+                var group = sizesType.GetMethod("GetGroup", instanceFlags)
+                    .Invoke(sizes, new[] { standalone });
+                var fixedResolution = System.Enum.Parse(sizeKindType, "FixedResolution");
+                var constructor = sizeType.GetConstructors(instanceFlags)
+                    .Single(candidate => candidate.GetParameters().Length == 4);
+                var size = constructor.Invoke(new object[]
+                {
+                    fixedResolution,
+                    width,
+                    height,
+                    $"Task 9 {width}x{height}"
+                });
+                group.GetType().GetMethod("AddCustomSize", instanceFlags)
+                    .Invoke(group, new[] { size });
+                var customSizeIndex = (int)group.GetType()
+                    .GetMethod("GetTotalCount", instanceFlags)
+                    .Invoke(group, System.Array.Empty<object>()) - 1;
+
+                var gameView = Resources.FindObjectsOfTypeAll(viewType).FirstOrDefault() ??
+                               editorWindowType.GetMethod(
+                                       "GetWindow",
+                                       staticFlags,
+                                       null,
+                                       new[] { typeof(System.Type) },
+                                       null)
+                                   .Invoke(null, new object[] { viewType });
+                var selectedSizeIndex = viewType.GetProperty("selectedSizeIndex", instanceFlags);
+                var previousSizeIndex = (int)selectedSizeIndex.GetValue(gameView);
+                selectedSizeIndex.SetValue(gameView, customSizeIndex);
+                viewType.GetMethod("Repaint", instanceFlags)?.Invoke(gameView, System.Array.Empty<object>());
+                return new GameViewSizeSelection(
+                    group,
+                    gameView,
+                    selectedSizeIndex,
+                    customSizeIndex,
+                    previousSizeIndex);
+            }
+
+            public void Dispose()
+            {
+                const System.Reflection.BindingFlags instanceFlags =
+                    System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.Public |
+                    System.Reflection.BindingFlags.NonPublic;
+                selectedSizeIndex.SetValue(gameView, previousSizeIndex);
+                group.GetType().GetMethod("RemoveCustomSize", instanceFlags)
+                    .Invoke(group, new object[] { customSizeIndex });
+            }
+        }
     }
 }

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5f1e5e9b4b3457eb3f5ff6a0e0cb343, type: 3}
+  m_Name: EndingPresentationCatalog
+  m_EditorClassIdentifier: 
+  entries:
+  - outcome: 0
+    hero: {fileID: 21300000, guid: 17086669402fe7149becfd19fb7af31c, type: 3}
+    title: Prepared Protector
+    line: Everything is checked. Now everyone can enjoy the lake with confidence.
+    description: Kai tightens a life jacket beside organized safety gear at the dock.
+    accent: {r: 0.9647059, g: 0.6313726, b: 0.22745098, a: 1}
+  - outcome: 1
+    hero: {fileID: 21300000, guid: 09db6bf89aa8a4b4993b97bb0c7bcf80, type: 3}
+    title: Thoughtful Lake Steward
+    line: "I'll keep watch until you're ready\u2014and then we'll hand it over clearly."
+    description: Kai watches the shoreline while trusted adults complete a clear
+      watcher handoff.
+    accent: {r: 0.30588236, g: 0.77254903, b: 0.64705884, a: 1}
+  - outcome: 2
+    hero: {fileID: 21300000, guid: 1b08b8f8f633eaa4daa11ab4af4e5d8b, type: 3}
+    title: Helpful Trail Guide
+    line: "Call for help! Bring the ring\u2014and everyone stays on shore."
+    description: Kai directs helpers toward the phone and flotation ring while remaining
+      ashore.
+    accent: {r: 0.3019608, g: 0.5568628, b: 0.9098039, a: 1}
+  - outcome: 3
+    hero: {fileID: 21300000, guid: b378813d5ab742f4bb0851170ee38b70, type: 3}
+    title: LakeSafe Champion
+    line: "Prepared, watchful, and ready to help\u2014that's how we make lake days
+      better."
+    description: Kai's group enjoys a prepared, supervised lake day with rescue equipment
+      nearby.
+    accent: {r: 0.9490196, g: 0.7882353, b: 0.29803923, a: 1}

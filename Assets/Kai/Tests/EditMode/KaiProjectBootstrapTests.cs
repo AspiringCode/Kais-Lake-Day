@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Collections.Generic;
 using LakeSafe.Kai.Editor;
 using NUnit.Framework;
 using UnityEditor;
@@ -142,12 +143,30 @@ namespace LakeSafe.Kai.Tests
             var badge = Object.FindFirstObjectByType<BadgeScreen>();
             var badgeSerialized = new SerializedObject(badge);
             var endingTitle = AssertObjectReferenceAssigned(badgeSerialized, "title");
-            var endingSummary = AssertObjectReferenceAssigned(badgeSerialized, "summary");
+            var catalog = AssertObjectReferenceAssigned(badgeSerialized, "catalog");
+            var hero = AssertObjectReferenceAssigned(badgeSerialized, "hero");
+            var nameplate = AssertObjectReferenceAssigned(badgeSerialized, "nameplate");
+            var line = AssertObjectReferenceAssigned(badgeSerialized, "line");
+            var recapPanelReference = AssertObjectReferenceAssigned(badgeSerialized, "recapPanel");
             var recap = AssertObjectReferenceAssigned(badgeSerialized, "recap");
+            var recapToggleLabel = AssertObjectReferenceAssigned(badgeSerialized, "recapToggleLabel");
+            var fade = AssertObjectReferenceAssigned(badgeSerialized, "fade");
             Assert.That(endingTitle.name, Is.EqualTo("Ending Title"));
-            Assert.That(endingSummary.name, Is.EqualTo("Ending Summary"));
+            Assert.That(catalog.name, Is.EqualTo("EndingPresentationCatalog"));
+            Assert.That(hero.name, Is.EqualTo("Hero Illustration"));
+            Assert.That(nameplate.name, Is.EqualTo("Kai Nameplate"));
+            Assert.That(line.name, Is.EqualTo("Cinematic Line"));
+            Assert.That(recapPanelReference.name, Is.EqualTo("Recap Panel"));
             Assert.That(recap.name, Is.EqualTo("Recap"));
-            Assert.That(new[] { endingTitle, endingSummary, recap }.Distinct().Count(), Is.EqualTo(3));
+            Assert.That(recapToggleLabel.name, Is.EqualTo("Label"));
+            Assert.That(fade.name, Is.EqualTo("Badge Content"));
+            Assert.That(
+                new[] { endingTitle, hero, nameplate, line, recapPanelReference, recap, recapToggleLabel }
+                    .Distinct().Count(),
+                Is.EqualTo(7));
+
+            AssertGeneratedEndingCatalog();
+            AssertGeneratedEpilogue(ui.transform.Find("Badge Content").GetComponent<RectTransform>());
 
             foreach (var propertyName in new[]
                      {
@@ -249,6 +268,180 @@ namespace LakeSafe.Kai.Tests
                 Assert.That(tile.sprite.name, Is.EqualTo(tileName));
                 Assert.That(tile.colliderType, Is.EqualTo(Tile.ColliderType.None));
             }
+        }
+
+        private static void AssertGeneratedEndingCatalog()
+        {
+            const string catalogPath = "Assets/Kai/Content/EndingPresentationCatalog.asset";
+            var catalog = AssetDatabase.LoadAssetAtPath<EndingPresentationCatalog>(catalogPath);
+            Assert.That(catalog, Is.Not.Null);
+
+            var expected = new[]
+            {
+                new
+                {
+                    Outcome = EndingOutcome.PreparedProtector,
+                    Title = "Prepared Protector",
+                    Line = "Everything is checked. Now everyone can enjoy the lake with confidence.",
+                    Description = "Kai tightens a life jacket beside organized safety gear at the dock.",
+                    SpritePath = "Assets/Kai/Art/Original/Endings/PreparedProtector.png",
+                    Accent = new Color32(246, 161, 58, 255)
+                },
+                new
+                {
+                    Outcome = EndingOutcome.ThoughtfulLakeSteward,
+                    Title = "Thoughtful Lake Steward",
+                    Line = "I'll keep watch until you're ready—and then we'll hand it over clearly.",
+                    Description = "Kai watches the shoreline while trusted adults complete a clear watcher handoff.",
+                    SpritePath = "Assets/Kai/Art/Original/Endings/ThoughtfulLakeSteward.png",
+                    Accent = new Color32(78, 197, 165, 255)
+                },
+                new
+                {
+                    Outcome = EndingOutcome.HelpfulTrailGuide,
+                    Title = "Helpful Trail Guide",
+                    Line = "Call for help! Bring the ring—and everyone stays on shore.",
+                    Description = "Kai directs helpers toward the phone and flotation ring while remaining ashore.",
+                    SpritePath = "Assets/Kai/Art/Original/Endings/HelpfulTrailGuide.png",
+                    Accent = new Color32(77, 142, 232, 255)
+                },
+                new
+                {
+                    Outcome = EndingOutcome.LakeSafeChampion,
+                    Title = "LakeSafe Champion",
+                    Line = "Prepared, watchful, and ready to help—that's how we make lake days better.",
+                    Description = "Kai's group enjoys a prepared, supervised lake day with rescue equipment nearby.",
+                    SpritePath = "Assets/Kai/Art/Original/Endings/LakeSafeChampion.png",
+                    Accent = new Color32(242, 201, 76, 255)
+                }
+            };
+
+            var sprites = new List<Sprite>();
+            foreach (var item in expected)
+            {
+                var entry = catalog.Get(item.Outcome);
+                Assert.That(entry.Title, Is.EqualTo(item.Title), item.Outcome.ToString());
+                Assert.That(entry.Line, Is.EqualTo(item.Line), item.Outcome.ToString());
+                Assert.That(entry.Description, Is.EqualTo(item.Description), item.Outcome.ToString());
+                Assert.That(AssetDatabase.GetAssetPath(entry.Hero), Is.EqualTo(item.SpritePath));
+                AssertColor(entry.Accent, item.Accent);
+                sprites.Add(entry.Hero);
+            }
+
+            Assert.That(sprites, Has.Count.EqualTo(4));
+            Assert.That(sprites.Distinct().Count(), Is.EqualTo(4));
+        }
+
+        private static void AssertGeneratedEpilogue(RectTransform badgeContent)
+        {
+            Assert.That(badgeContent.GetComponent<Image>(), Is.Not.Null);
+            Assert.That(badgeContent.GetComponent<CanvasGroup>(), Is.Not.Null);
+            Assert.That(badgeContent.GetComponent<CanvasGroupFade>(), Is.Not.Null);
+
+            var requiredChildren = new[]
+            {
+                "Ending Title",
+                "Hero Illustration",
+                "Kai Nameplate",
+                "Cinematic Line",
+                "Recap Toggle",
+                "Recap Panel",
+                "Continue Exploring",
+                "Replay"
+            };
+            foreach (var childName in requiredChildren)
+                Assert.That(badgeContent.Find(childName), Is.Not.Null, childName);
+
+            var hero = badgeContent.Find("Hero Illustration").GetComponent<Image>();
+            Assert.That(hero.preserveAspect, Is.True);
+
+            var recapPanel = badgeContent.Find("Recap Panel");
+            Assert.That(recapPanel.gameObject.activeSelf, Is.False);
+            Assert.That(recapPanel.GetComponent<Mask>(), Is.Not.Null);
+            Assert.That(recapPanel.GetComponent<ScrollRect>(), Is.Not.Null);
+            Assert.That(recapPanel.Find("Recap"), Is.Not.Null);
+
+            var canvas = badgeContent.GetComponentInParent<Canvas>();
+            var canvasRect = canvas.GetComponent<RectTransform>();
+            var originalMode = canvas.renderMode;
+            var originalSize = canvasRect.sizeDelta;
+            canvas.renderMode = RenderMode.WorldSpace;
+            foreach (var size in new[]
+                     {
+                         new Vector2(1920f, 1080f),
+                         new Vector2(1680f, 1050f),
+                         new Vector2(1440f, 1080f)
+                     })
+            {
+                canvasRect.sizeDelta = size;
+                Canvas.ForceUpdateCanvases();
+                AssertEpilogueLayoutAtSize(badgeContent, size);
+            }
+
+            canvasRect.sizeDelta = originalSize;
+            canvas.renderMode = originalMode;
+        }
+
+        private static void AssertEpilogueLayoutAtSize(RectTransform badgeContent, Vector2 size)
+        {
+            var title = badgeContent.Find("Ending Title").GetComponent<RectTransform>();
+            var hero = badgeContent.Find("Hero Illustration").GetComponent<RectTransform>();
+            var nameplate = badgeContent.Find("Kai Nameplate").GetComponent<RectTransform>();
+            var line = badgeContent.Find("Cinematic Line").GetComponent<RectTransform>();
+            var toggle = badgeContent.Find("Recap Toggle").GetComponent<RectTransform>();
+            var recapPanel = badgeContent.Find("Recap Panel").GetComponent<RectTransform>();
+            var continueButton = badgeContent.Find("Continue Exploring").GetComponent<RectTransform>();
+            var replayButton = badgeContent.Find("Replay").GetComponent<RectTransform>();
+
+            foreach (var rect in new[]
+                     {
+                         title, hero, nameplate, line, toggle, recapPanel, continueButton, replayButton
+                     })
+            {
+                Assert.That(IsInside(rect, badgeContent), Is.True, $"{rect.name} must fit {size}.");
+            }
+
+            foreach (var overlay in new[]
+                     {
+                         title, nameplate, line, toggle, recapPanel, continueButton, replayButton
+                     })
+            {
+                Assert.That(
+                    Overlaps(hero, overlay),
+                    Is.False,
+                    $"{overlay.name} must not cover the illustration at {size}.");
+            }
+
+            Assert.That(Overlaps(title, recapPanel), Is.False, $"Title/recap overlap at {size}.");
+            Assert.That(Overlaps(line, toggle), Is.False, $"Line/toggle overlap at {size}.");
+            Assert.That(Overlaps(line, continueButton), Is.False, $"Line/continue overlap at {size}.");
+            Assert.That(Overlaps(line, replayButton), Is.False, $"Line/replay overlap at {size}.");
+            Assert.That(Overlaps(continueButton, replayButton), Is.False, $"Action overlap at {size}.");
+        }
+
+        private static bool IsInside(RectTransform child, RectTransform parent)
+        {
+            var childCorners = new Vector3[4];
+            var parentCorners = new Vector3[4];
+            child.GetWorldCorners(childCorners);
+            parent.GetWorldCorners(parentCorners);
+            return childCorners.All(corner =>
+                corner.x >= parentCorners[0].x - 0.01f &&
+                corner.x <= parentCorners[2].x + 0.01f &&
+                corner.y >= parentCorners[0].y - 0.01f &&
+                corner.y <= parentCorners[2].y + 0.01f);
+        }
+
+        private static bool Overlaps(RectTransform first, RectTransform second)
+        {
+            var firstCorners = new Vector3[4];
+            var secondCorners = new Vector3[4];
+            first.GetWorldCorners(firstCorners);
+            second.GetWorldCorners(secondCorners);
+            return firstCorners[0].x < secondCorners[2].x &&
+                   firstCorners[2].x > secondCorners[0].x &&
+                   firstCorners[0].y < secondCorners[2].y &&
+                   firstCorners[2].y > secondCorners[0].y;
         }
 
         private static void AssertGeneratedContent(StoryChapterAsset[] assets)
