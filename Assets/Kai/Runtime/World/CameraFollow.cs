@@ -14,6 +14,8 @@ namespace LakeSafe.Kai
         public bool UsesBounds => useBounds;
         public Rect WorldBounds => worldBounds;
 
+        private void Awake() => ConfigureCameraSorting();
+
         public void Configure(Transform followTarget, Vector3 cameraOffset)
         {
             target = followTarget != null
@@ -40,6 +42,18 @@ namespace LakeSafe.Kai
 
         public void Refresh()
         {
+            ConfigureCameraSorting();
+
+            if (target != null)
+            {
+                transform.position = useBounds && cameraComponent != null
+                    ? CalculatePosition(target.position, offset, worldBounds, cameraComponent.orthographicSize, cameraComponent.aspect)
+                    : CalculatePosition(target.position, offset);
+            }
+        }
+
+        private void ConfigureCameraSorting()
+        {
             if (cameraComponent == null)
             {
                 cameraComponent = GetComponent<Camera>();
@@ -49,13 +63,6 @@ namespace LakeSafe.Kai
             {
                 cameraComponent.transparencySortMode = TransparencySortMode.CustomAxis;
                 cameraComponent.transparencySortAxis = Vector3.up;
-            }
-
-            if (target != null)
-            {
-                transform.position = useBounds && cameraComponent != null
-                    ? CalculatePosition(target.position, offset, worldBounds, cameraComponent.orthographicSize, cameraComponent.aspect)
-                    : CalculatePosition(target.position, offset);
             }
         }
 

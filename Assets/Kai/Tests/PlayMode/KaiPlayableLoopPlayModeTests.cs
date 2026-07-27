@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -153,6 +154,41 @@ namespace LakeSafe.Kai.Tests
         }
 
         [UnityTest]
+        public IEnumerator GeneratedSceneAutomaticallyUsesUnifiedTransparentYAxisSorting()
+        {
+            SceneManager.LoadScene(SceneName, LoadSceneMode.Single);
+            yield return null;
+
+            var worldCamera = SingleComponent<CameraFollow>().GetComponent<Camera>();
+            Assert.That(worldCamera.transparencySortMode, Is.EqualTo(TransparencySortMode.CustomAxis));
+            Assert.That(worldCamera.transparencySortAxis, Is.EqualTo(Vector3.up));
+
+            var kaiRenderer = SingleObjectNamed("Player").GetComponent<MeshRenderer>();
+            Assert.That(kaiRenderer.sortingOrder, Is.EqualTo(10));
+            AssertTransparent(kaiRenderer);
+
+            var highDecoration = GameObject.Find("World/Grid/High Decoration").GetComponent<Renderer>();
+            Assert.That(highDecoration.sortingOrder, Is.EqualTo(10));
+            AssertTransparent(highDecoration);
+
+            foreach (var chapterId in new[] { "ready-to-go", "eyes-up", "help-safely" })
+            {
+                var visual = GameObject.Find($"World/Landmarks/{chapterId}/Visual");
+                var sortingGroup = visual.GetComponent<SortingGroup>();
+                Assert.That(sortingGroup, Is.Not.Null, chapterId);
+                Assert.That(sortingGroup.sortingOrder, Is.EqualTo(10), chapterId);
+
+                var renderers = visual.GetComponentsInChildren<MeshRenderer>();
+                Assert.That(renderers, Is.Not.Empty, chapterId);
+                foreach (var renderer in renderers)
+                {
+                    Assert.That(renderer.sortingOrder, Is.EqualTo(10), renderer.name);
+                    AssertTransparent(renderer);
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator GeneratedSceneObstacleSolidsStopKaiAtTheirVisibleFootprint()
         {
             foreach (var solidPath in ObstacleSolidPaths)
@@ -231,6 +267,15 @@ namespace LakeSafe.Kai.Tests
             second.GetWorldCorners(secondCorners);
             return firstCorners[0].x < secondCorners[2].x && firstCorners[2].x > secondCorners[0].x &&
                    firstCorners[0].y < secondCorners[2].y && firstCorners[2].y > secondCorners[0].y;
+        }
+
+        private static void AssertTransparent(Renderer renderer)
+        {
+            Assert.That(renderer.sharedMaterial, Is.Not.Null, renderer.name);
+            Assert.That(
+                renderer.sharedMaterial.renderQueue,
+                Is.GreaterThanOrEqualTo((int)RenderQueue.Transparent),
+                renderer.name);
         }
 
         private static void AssertRecapOrder(string recap, params string[] labels)
