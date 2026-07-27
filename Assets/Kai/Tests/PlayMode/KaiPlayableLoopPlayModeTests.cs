@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -164,6 +165,9 @@ namespace LakeSafe.Kai.Tests
             yield return null;
 
             var canvas = SingleComponent<Canvas>();
+            var canvasRect = canvas.GetComponent<RectTransform>();
+            var raycaster = SingleComponent<GraphicRaycaster>();
+            var eventSystem = SingleComponent<EventSystem>();
             var badge = SingleComponent<BadgeScreen>();
             var player = SingleComponent<PlayerController>();
             var content = SingleObjectNamed("Badge Content").GetComponent<RectTransform>();
@@ -255,6 +259,10 @@ namespace LakeSafe.Kai.Tests
 
                         Assert.That(MatchesBounds(heroFrame, content), Is.True,
                             $"Hero Illustration must fill Badge Content at {Screen.width}x{Screen.height}.");
+                        Assert.That(MatchesBounds(content, canvasRect), Is.True,
+                            $"Badge Content must fill the root Canvas at {Screen.width}x{Screen.height}.");
+                        Assert.That(MatchesScreenBounds(content), Is.True,
+                            $"Badge Content must fill the screen at {Screen.width}x{Screen.height}.");
                         Assert.That(Covers(hero.rectTransform, heroFrame), Is.True,
                             $"{item.Sprite} must cover the full Hero Illustration frame at {Screen.width}x{Screen.height}.");
 
@@ -286,8 +294,11 @@ namespace LakeSafe.Kai.Tests
                         AssertButtonIsUsable(toggle);
                         AssertButtonIsUsable(continueButton);
                         AssertButtonIsUsable(replayButton);
+                        AssertRaycastReachesButton(raycaster, eventSystem, toggle);
+                        AssertRaycastReachesButton(raycaster, eventSystem, continueButton);
+                        AssertRaycastReachesButton(raycaster, eventSystem, replayButton);
 
-                        toggle.GetComponent<Button>().onClick.Invoke();
+                        Click(toggle.GetComponent<Button>(), eventSystem);
                         Canvas.ForceUpdateCanvases();
                         yield return null;
 
@@ -296,7 +307,9 @@ namespace LakeSafe.Kai.Tests
                         Assert.That(recapPanel.GetComponent<ScrollRect>().enabled, Is.True);
                         Assert.That(RendersAbove(recapPanel, hero), Is.True);
 
-                        badge.Dismiss();
+                        Click(continueButton.GetComponent<Button>(), eventSystem);
+                        Assert.That(content.gameObject.activeSelf, Is.False);
+                        Assert.That(player.ControlsEnabled, Is.True);
                     }
                 }
                 finally
@@ -458,6 +471,19 @@ namespace LakeSafe.Kai.Tests
                    coverCorners[2].y >= coveredCorners[2].y - tolerance;
         }
 
+        private static bool MatchesScreenBounds(RectTransform rect)
+        {
+            var corners = new Vector3[4];
+            rect.GetWorldCorners(corners);
+            const float tolerance = 0.01f;
+            var min = RectTransformUtility.WorldToScreenPoint(null, corners[0]);
+            var max = RectTransformUtility.WorldToScreenPoint(null, corners[2]);
+            return Mathf.Abs(min.x) <= tolerance &&
+                   Mathf.Abs(min.y) <= tolerance &&
+                   Mathf.Abs(max.x - Screen.width) <= tolerance &&
+                   Mathf.Abs(max.y - Screen.height) <= tolerance;
+        }
+
         private static bool RendersAbove(RectTransform overlay, Graphic hero)
         {
             var overlayGraphic = overlay.GetComponent<Graphic>();
@@ -481,6 +507,34 @@ namespace LakeSafe.Kai.Tests
             var button = rect.GetComponent<Button>();
             Assert.That(button, Is.Not.Null, $"Expected {rect.name} to have a Button.");
             Assert.That(button.interactable, Is.True, $"{rect.name} must remain interactable.");
+        }
+
+        private static void AssertRaycastReachesButton(
+            GraphicRaycaster raycaster,
+            EventSystem eventSystem,
+            RectTransform buttonRect)
+        {
+            var pointer = new PointerEventData(eventSystem)
+            {
+                position = RectTransformUtility.WorldToScreenPoint(null, buttonRect.TransformPoint(buttonRect.rect.center))
+            };
+            var hits = new System.Collections.Generic.List<RaycastResult>();
+            raycaster.Raycast(pointer, hits);
+            Assert.That(hits, Is.Not.Empty, $"Expected a UI raycast target at {buttonRect.name}.");
+            Assert.That(
+                hits[0].gameObject.transform == buttonRect ||
+                hits[0].gameObject.transform.IsChildOf(buttonRect),
+                Is.True,
+                $"{buttonRect.name} must be the front-most raycast target at its center.");
+        }
+
+        private static void Click(Button button, EventSystem eventSystem)
+        {
+            Assert.That(button, Is.Not.Null);
+            button.OnPointerClick(new PointerEventData(eventSystem)
+            {
+                button = PointerEventData.InputButton.Left
+            });
         }
 
         private static void AssertTransparent(Renderer renderer)
