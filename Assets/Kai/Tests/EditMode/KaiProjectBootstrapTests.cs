@@ -84,6 +84,15 @@ namespace LakeSafe.Kai.Tests
                 Assert.That(water.HasTile(new Vector3Int(position.x, position.y, 0)), Is.True, position.ToString());
             }
 
+            var highDecoration = grid.transform.Find("High Decoration").GetComponent<Tilemap>();
+            foreach (var position in new RectInt(14, -14, 8, 28).allPositionsWithin)
+            {
+                Assert.That(
+                    highDecoration.HasTile(new Vector3Int(position.x, position.y, 0)),
+                    Is.False,
+                    $"Water must stay clear at {position}.");
+            }
+
             var player = GameObject.Find("Player");
             Assert.That(player.transform.position, Is.EqualTo(new Vector3(-17f, -7f, 0f)));
             var playerRenderer = player.GetComponent<SpriteRenderer>();
@@ -354,7 +363,17 @@ namespace LakeSafe.Kai.Tests
                 Assert.That(badgeContent.Find(childName), Is.Not.Null, childName);
 
             var hero = badgeContent.Find("Hero Illustration").GetComponent<Image>();
+            Assert.That(hero, Is.Null);
+            var heroFrame = badgeContent.Find("Hero Illustration").GetComponent<RectTransform>();
+            Assert.That(heroFrame.GetComponent<RectMask2D>(), Is.Not.Null);
+            Assert.That(heroFrame.anchorMin, Is.EqualTo(Vector2.zero));
+            Assert.That(heroFrame.anchorMax, Is.EqualTo(Vector2.one));
+
+            var hero = heroFrame.Find("Hero Artwork").GetComponent<Image>();
             Assert.That(hero.preserveAspect, Is.True);
+            var heroFitter = hero.GetComponent<AspectRatioFitter>();
+            Assert.That(heroFitter, Is.Not.Null);
+            Assert.That(heroFitter.aspectMode, Is.EqualTo(AspectRatioFitter.AspectMode.EnvelopeParent));
 
             var recapPanel = badgeContent.Find("Recap Panel");
             Assert.That(recapPanel.gameObject.activeSelf, Is.False);
