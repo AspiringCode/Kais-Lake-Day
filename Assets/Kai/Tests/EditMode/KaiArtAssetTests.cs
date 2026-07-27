@@ -21,6 +21,14 @@ namespace LakeSafe.Kai.Tests
             "Assets/Kai/Art/Original/Landmarks/EyesUp.png";
         public const string HelpSafelyTexturePath =
             "Assets/Kai/Art/Original/Landmarks/HelpSafely.png";
+        public const string PreparedProtectorTexturePath =
+            "Assets/Kai/Art/Original/Endings/PreparedProtector.png";
+        public const string ThoughtfulLakeStewardTexturePath =
+            "Assets/Kai/Art/Original/Endings/ThoughtfulLakeSteward.png";
+        public const string HelpfulTrailGuideTexturePath =
+            "Assets/Kai/Art/Original/Endings/HelpfulTrailGuide.png";
+        public const string LakeSafeChampionTexturePath =
+            "Assets/Kai/Art/Original/Endings/LakeSafeChampion.png";
 
         private static readonly string[] ApprovedOriginalArtPaths =
         {
@@ -29,6 +37,14 @@ namespace LakeSafe.Kai.Tests
             ReadyToGoTexturePath,
             EyesUpTexturePath,
             HelpSafelyTexturePath
+        };
+
+        private static readonly string[] EndingArtTexturePaths =
+        {
+            PreparedProtectorTexturePath,
+            ThoughtfulLakeStewardTexturePath,
+            HelpfulTrailGuideTexturePath,
+            LakeSafeChampionTexturePath
         };
 
         private static readonly string[] ExplorationSliceNames =
@@ -119,6 +135,71 @@ namespace LakeSafe.Kai.Tests
             Assert.That(texture, Is.Not.Null);
             Assert.That(texture.width, Is.EqualTo(64));
             Assert.That(texture.height, Is.EqualTo(64));
+        }
+
+        [Test]
+        public void EndingArtUsesApprovedSpriteImportSettingsAndUniquePaths()
+        {
+            Assert.That(EndingArtTexturePaths, Has.Length.EqualTo(4));
+            Assert.That(
+                EndingArtTexturePaths.Distinct().Count(),
+                Is.EqualTo(4));
+
+            var sprites = new List<Sprite>();
+            foreach (var texturePath in EndingArtTexturePaths)
+            {
+                Assert.That(
+                    File.Exists(texturePath),
+                    Is.True,
+                    $"Missing ending art asset: {texturePath}");
+
+                var importer =
+                    AssetImporter.GetAtPath(texturePath) as TextureImporter;
+                Assert.That(
+                    importer,
+                    Is.Not.Null,
+                    $"Missing texture importer: {texturePath}");
+                Assert.That(
+                    importer.textureType,
+                    Is.EqualTo(TextureImporterType.Sprite),
+                    texturePath);
+                Assert.That(
+                    importer.spriteImportMode,
+                    Is.EqualTo(SpriteImportMode.Single),
+                    texturePath);
+                Assert.That(importer.mipmapEnabled, Is.False, texturePath);
+                Assert.That(
+                    importer.textureCompression,
+                    Is.EqualTo(TextureImporterCompression.Uncompressed),
+                    texturePath);
+
+                var sprite =
+                    AssetDatabase.LoadAssetAtPath<Sprite>(texturePath);
+                Assert.That(
+                    sprite,
+                    Is.Not.Null,
+                    $"Missing ending art sprite: {texturePath}");
+                Assert.That(
+                    (float)sprite.texture.width / sprite.texture.height,
+                    Is.EqualTo(16f / 9f).Within(0.01f),
+                    texturePath);
+                Assert.That(
+                    importer.maxTextureSize,
+                    Is.GreaterThanOrEqualTo(
+                        Mathf.Max(
+                            sprite.texture.width,
+                            sprite.texture.height)),
+                    texturePath);
+                sprites.Add(sprite);
+            }
+
+            var spriteAssetPaths = sprites
+                .Select(AssetDatabase.GetAssetPath)
+                .ToArray();
+            Assert.That(spriteAssetPaths, Has.Length.EqualTo(4));
+            Assert.That(
+                spriteAssetPaths.Distinct().Count(),
+                Is.EqualTo(4));
         }
 
         private static void AssertSpriteRect(
