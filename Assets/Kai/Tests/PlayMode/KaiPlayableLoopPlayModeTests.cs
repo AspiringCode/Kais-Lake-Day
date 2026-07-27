@@ -154,6 +154,12 @@ namespace LakeSafe.Kai.Tests
         [UnityTest]
         public IEnumerator GeneratedEpilogueKeepsEveryPresentationClearOfOverlayControls()
         {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                Assert.Ignore(
+                    "Game View resolution selection requires a graphics device; run this layout check from the Unity Editor.");
+            }
+
             SceneManager.LoadScene(SceneName, LoadSceneMode.Single);
             yield return null;
 
