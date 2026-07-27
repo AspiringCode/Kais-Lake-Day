@@ -13,8 +13,8 @@ namespace LakeSafe.Kai.Tests
         private const string SceneName = "KaiLakeDayGraybox";
         private static readonly string[] ObstacleSolidPaths =
         {
-            "World/Decorations/Tree West/Solid Collider",
-            "World/Decorations/Rock Center/Solid Collider",
+            "World/Colliders/Tree West/Solid Collider",
+            "World/Colliders/Rock Center/Solid Collider",
             "World/Landmarks/ready-to-go/Solid Collider"
         };
 

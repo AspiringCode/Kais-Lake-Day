@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Tilemaps;
 using UnityEngine.UI;
 
 namespace LakeSafe.Kai.Tests
@@ -43,15 +44,57 @@ namespace LakeSafe.Kai.Tests
             }
             EditorSceneManager.SaveScene(scene);
 
-            var grass = GameObject.Find("World/Ground/Grass");
-            Assert.That(grass, Is.Not.Null);
-            Assert.That(grass.transform.localScale, Is.EqualTo(new Vector3(44f, 28f, 1f)));
-            Assert.That(GameObject.Find("Player").transform.position, Is.EqualTo(new Vector3(-17f, -7f, 0f)));
+            var grid = GameObject.Find("World/Grid");
+            Assert.That(grid, Is.Not.Null);
+            Assert.That(grid.GetComponent<Grid>(), Is.Not.Null);
+
+            foreach (var layerName in new[]
+                     {
+                         "Ground", "Path", "Water", "Low Decoration", "High Decoration"
+                     })
+            {
+                var layer = grid.transform.Find(layerName);
+                Assert.That(layer, Is.Not.Null, layerName);
+                Assert.That(layer.GetComponent<Tilemap>(), Is.Not.Null, layerName);
+                Assert.That(layer.GetComponent<TilemapRenderer>(), Is.Not.Null, layerName);
+            }
+
+            Assert.That(grid.transform.Find("Ground").GetComponent<TilemapRenderer>().sortingOrder, Is.EqualTo(0));
+            Assert.That(grid.transform.Find("Path").GetComponent<TilemapRenderer>().sortingOrder, Is.EqualTo(1));
+            Assert.That(grid.transform.Find("Water").GetComponent<TilemapRenderer>().sortingOrder, Is.EqualTo(2));
+            Assert.That(grid.transform.Find("Low Decoration").GetComponent<TilemapRenderer>().sortingOrder, Is.EqualTo(3));
+            var highDecorationRenderer = grid.transform.Find("High Decoration").GetComponent<TilemapRenderer>();
+            Assert.That(highDecorationRenderer.sortingOrder, Is.EqualTo(10));
+            Assert.That(highDecorationRenderer.mode, Is.EqualTo(TilemapRenderer.Mode.Individual));
+
+            Assert.That(GameObject.Find("World/Ground/Grass"), Is.Null);
+            Assert.That(GameObject.Find("World/Paths/Trail West"), Is.Null);
+            Assert.That(GameObject.Find("World/Decorations/Tree West/Trunk"), Is.Null);
+
+            var ground = grid.transform.Find("Ground").GetComponent<Tilemap>();
+            Assert.That(ground.cellBounds.xMin, Is.EqualTo(-22));
+            Assert.That(ground.cellBounds.xMax, Is.EqualTo(22));
+            Assert.That(ground.cellBounds.yMin, Is.EqualTo(-14));
+            Assert.That(ground.cellBounds.yMax, Is.EqualTo(14));
+
+            var water = grid.transform.Find("Water").GetComponent<Tilemap>();
+            foreach (var position in new RectInt(14, -14, 8, 28).allPositionsWithin)
+            {
+                Assert.That(water.HasTile(new Vector3Int(position.x, position.y, 0)), Is.True, position.ToString());
+            }
+
+            var player = GameObject.Find("Player");
+            Assert.That(player.transform.position, Is.EqualTo(new Vector3(-17f, -7f, 0f)));
+            Assert.That(player.GetComponent<MeshRenderer>().sortingOrder, Is.EqualTo(10));
 
             var follow = Object.FindFirstObjectByType<CameraFollow>();
             Assert.That(follow.UsesBounds, Is.True);
             Assert.That(follow.WorldBounds, Is.EqualTo(KaiProjectBootstrap.WorldBounds));
-            Assert.That(follow.GetComponent<Camera>().orthographicSize, Is.EqualTo(6f));
+            follow.Refresh();
+            var worldCamera = follow.GetComponent<Camera>();
+            Assert.That(worldCamera.orthographicSize, Is.EqualTo(6f));
+            Assert.That(worldCamera.transparencySortMode, Is.EqualTo(TransparencySortMode.CustomAxis));
+            Assert.That(worldCamera.transparencySortAxis, Is.EqualTo(Vector3.up));
 
             Assert.That(Object.FindObjectsByType<LandmarkGuide>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
             Assert.That(Object.FindObjectsByType<LandmarkView>(FindObjectsSortMode.None), Has.Length.EqualTo(3));
@@ -108,11 +151,16 @@ namespace LakeSafe.Kai.Tests
                 AssertObjectReferenceAssigned(zone, "prompt");
             }
 
-            Assert.That(GameObject.Find("World/Colliders/Boundary Left"), Is.Not.Null);
-            Assert.That(GameObject.Find("World/Colliders/Boundary Right"), Is.Not.Null);
-            Assert.That(GameObject.Find("World/Colliders/Boundary Top"), Is.Not.Null);
-            Assert.That(GameObject.Find("World/Colliders/Boundary Bottom"), Is.Not.Null);
-            Assert.That(GameObject.Find("World/Colliders/Shoreline"), Is.Not.Null);
+            foreach (var colliderName in new[]
+                     {
+                         "Boundary Left", "Boundary Right", "Boundary Top", "Boundary Bottom", "Shoreline"
+                     })
+            {
+                Assert.That(GameObject.Find($"World/Colliders/{colliderName}"), Is.Not.Null, colliderName);
+            }
+
+            var shoreline = GameObject.Find("World/Colliders/Shoreline").GetComponent<BoxCollider2D>();
+            Assert.That(shoreline.bounds.min.x, Is.EqualTo(14f).Within(0.0001f));
 
             var chapterIds = new[] { "ready-to-go", "eyes-up", "help-safely" };
             var requiredChildren = new[]
@@ -133,6 +181,10 @@ namespace LakeSafe.Kai.Tests
                     landmark.GetComponentsInChildren<Renderer>(true).Any(renderer => renderer.enabled),
                     Is.True,
                     $"{chapterIds[index]} must have a visible renderer.");
+                Assert.That(
+                    landmark.transform.Find("Visual").GetComponentsInChildren<MeshRenderer>(),
+                    Has.All.Matches<MeshRenderer>(renderer => renderer.sortingOrder == 10),
+                    $"{chapterIds[index]} visuals must share the high-decoration sorting order.");
 
                 var prompt = landmark.transform.Find("Interaction Prompt");
                 var promptText = prompt.Find("Prompt Text").GetComponent(GetTextMeshProType());
@@ -159,14 +211,21 @@ namespace LakeSafe.Kai.Tests
 
             foreach (var treeName in new[] { "Tree Northwest", "Tree West", "Tree North", "Tree South" })
             {
-                AssertSolidCollider(GameObject.Find($"World/Decorations/{treeName}"));
+                AssertSolidCollider(GameObject.Find($"World/Colliders/{treeName}"));
             }
 
             foreach (var rockName in new[] { "Rock West", "Rock Center", "Rock Shore" })
             {
-                var rock = GameObject.Find($"World/Decorations/{rockName}");
-                Assert.That(rock.transform.Find("Visual"), Is.Not.Null, $"{rockName} is missing Visual.");
-                AssertSolidCollider(rock);
+                AssertSolidCollider(GameObject.Find($"World/Colliders/{rockName}"));
+            }
+
+            foreach (var tileName in new[] { "Ground", "Path", "Water", "Tree", "Rock", "LowDecoration" })
+            {
+                var tile = AssetDatabase.LoadAssetAtPath<Tile>(KaiWorldArtPaths.Tile(tileName));
+                Assert.That(tile, Is.Not.Null, tileName);
+                Assert.That(tile.sprite, Is.Not.Null, tileName);
+                Assert.That(tile.sprite.name, Is.EqualTo(tileName));
+                Assert.That(tile.colliderType, Is.EqualTo(Tile.ColliderType.None));
             }
         }
 

@@ -40,6 +40,17 @@ namespace LakeSafe.Kai
 
         public void Refresh()
         {
+            if (cameraComponent == null)
+            {
+                cameraComponent = GetComponent<Camera>();
+            }
+
+            if (cameraComponent != null)
+            {
+                cameraComponent.transparencySortMode = TransparencySortMode.CustomAxis;
+                cameraComponent.transparencySortAxis = Vector3.up;
+            }
+
             if (target != null)
             {
                 transform.position = useBounds && cameraComponent != null

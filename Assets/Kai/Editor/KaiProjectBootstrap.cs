@@ -28,8 +28,6 @@ namespace LakeSafe.Kai.Editor
         private const string ContentFolder = "Assets/Kai/Content";
         private static readonly string[] GeneratedRoots = { "World", "Player", "Story", "UI", "EventSystem" };
         private static readonly Color GrassColor = new Color(0.48f, 0.72f, 0.46f);
-        private static readonly Color LakeColor = new Color(0.25f, 0.63f, 0.78f);
-        private static readonly Color PathColor = new Color(0.76f, 0.63f, 0.42f);
 
         [MenuItem("LakeSafe/Generate Kai Graybox")]
         public static void Generate()
@@ -101,19 +99,15 @@ namespace LakeSafe.Kai.Editor
             RemoveGeneratedRoots(scene);
 
             var world = new GameObject("World");
-            var ground = CreateGroup("Ground", world.transform);
-            var paths = CreateGroup("Paths", world.transform);
-            var decorations = CreateGroup("Decorations", world.transform);
+            KaiTilemapWorldBuilder.EnsureTileAssets();
+            KaiTilemapWorldBuilder.Build(world.transform, WorldBounds);
             var landmarks = CreateGroup("Landmarks", world.transform);
             var colliders = CreateGroup("Colliders", world.transform);
-
-            CreateGround(ground);
-            CreatePaths(paths);
-            CreateDecorations(decorations);
+            CreateWorldColliders(colliders);
+            CreateSceneryColliders(colliders);
 
             var player = CreatePlayer();
             var worldCamera = CreateCamera(world.transform, player.transform);
-            CreateWorldColliders(colliders);
 
             var story = new GameObject("Story");
             var director = story.AddComponent<StoryDirector>();
@@ -155,60 +149,10 @@ namespace LakeSafe.Kai.Editor
             return group;
         }
 
-        private static void CreateGround(Transform ground)
-        {
-            CreateQuad("Grass", ground, new Vector3(0f, 0f, 2f), new Vector3(44f, 28f, 1f), GrassColor);
-            CreateQuad("Lake", ground, new Vector3(18f, 0f, 1f), new Vector3(8f, 28f, 1f), LakeColor);
-        }
-
-        private static void CreatePaths(Transform paths)
-        {
-            CreateRotatedQuad("Trail West", paths, new Vector3(-11f, -1f, 0.8f), new Vector3(18f, 2.2f, 1f), 25f, PathColor);
-            CreateRotatedQuad("Trail South", paths, new Vector3(-1f, -5f, 0.8f), new Vector3(13f, 2.2f, 1f), -8f, PathColor);
-            CreateRotatedQuad("Trail East", paths, new Vector3(7f, 0.5f, 0.8f), new Vector3(15f, 2.2f, 1f), 43f, PathColor);
-        }
-
-        private static void CreateDecorations(Transform decorations)
-        {
-            CreateTree(decorations, "Tree Northwest", new Vector2(-19f, 9f));
-            CreateTree(decorations, "Tree West", new Vector2(-18f, -2f));
-            CreateTree(decorations, "Tree North", new Vector2(-5f, 10f));
-            CreateTree(decorations, "Tree South", new Vector2(5f, -10f));
-            CreateRock(decorations, "Rock West", new Vector2(-8f, -10f), new Vector2(1.4f, 0.9f));
-            CreateRock(decorations, "Rock Center", new Vector2(5f, 8f), new Vector2(1.1f, 0.8f));
-            CreateRock(decorations, "Rock Shore", new Vector2(12f, -7f), new Vector2(1.5f, 0.8f));
-            CreateSign(decorations, "Trail Sign", new Vector2(-6f, 2f));
-            CreateSign(decorations, "Shore Sign", new Vector2(11f, -1f));
-        }
-
-        private static void CreateTree(Transform parent, string name, Vector2 position)
-        {
-            var tree = CreateGroup(name, parent);
-            tree.localPosition = position;
-            CreateQuad("Trunk", tree, new Vector3(0f, -0.65f, 0.3f), new Vector3(0.45f, 1.3f, 1f), new Color(0.38f, 0.22f, 0.12f));
-            CreateQuad("Crown", tree, new Vector3(0f, 0.35f, 0.2f), new Vector3(2.2f, 2.2f, 1f), new Color(0.18f, 0.48f, 0.22f));
-            CreateSolidCollider(tree, new Vector2(0f, -0.55f), new Vector2(0.7f, 1.5f));
-        }
-
-        private static void CreateRock(Transform parent, string name, Vector2 position, Vector2 size)
-        {
-            var rock = CreateGroup(name, parent);
-            rock.localPosition = position;
-            CreateRotatedQuad("Visual", rock, new Vector3(0f, 0f, 0.35f), new Vector3(size.x, size.y, 1f), -12f, new Color(0.45f, 0.47f, 0.45f));
-            CreateSolidCollider(rock, Vector2.zero, size * 0.85f);
-        }
-
-        private static void CreateSign(Transform parent, string name, Vector2 position)
-        {
-            var sign = CreateGroup(name, parent);
-            sign.localPosition = position;
-            CreateQuad("Post", sign, new Vector3(0f, -0.7f, 0.35f), new Vector3(0.25f, 1.5f, 1f), new Color(0.38f, 0.22f, 0.12f));
-            CreateQuad("Board", sign, new Vector3(0f, 0.2f, 0.25f), new Vector3(1.6f, 0.8f, 1f), new Color(0.92f, 0.77f, 0.35f));
-        }
-
         private static GameObject CreatePlayer()
         {
             var player = CreateQuad("Player", null, PlayerStart, Vector3.one, new Color(0.96f, 0.72f, 0.25f));
+            player.GetComponent<MeshRenderer>().sortingOrder = 10;
             player.AddComponent<BoxCollider2D>();
             var body = player.AddComponent<Rigidbody2D>();
             body.gravityScale = 0f;
@@ -227,6 +171,8 @@ namespace LakeSafe.Kai.Editor
             camera.orthographicSize = 6f;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = GrassColor;
+            camera.transparencySortMode = TransparencySortMode.CustomAxis;
+            camera.transparencySortAxis = Vector3.up;
             cameraObject.GetComponent<CameraFollow>().Configure(player, new Vector3(0f, 0f, -10f), WorldBounds);
             return camera;
         }
@@ -238,6 +184,64 @@ namespace LakeSafe.Kai.Editor
             CreateWall("Boundary Top", colliders, new Vector2(WorldBounds.center.x, WorldBounds.yMax + 0.5f), new Vector2(WorldBounds.width, 1f));
             CreateWall("Boundary Bottom", colliders, new Vector2(WorldBounds.center.x, WorldBounds.yMin - 0.5f), new Vector2(WorldBounds.width, 1f));
             CreateWall("Shoreline", colliders, new Vector2(18f, 0f), new Vector2(8f, 28f));
+        }
+
+        private static void CreateSceneryColliders(Transform colliders)
+        {
+            CreateSceneryCollider(
+                colliders,
+                "Tree Northwest",
+                new Vector2(-19f, 9f),
+                new Vector2(0f, -0.55f),
+                new Vector2(0.7f, 1.5f));
+            CreateSceneryCollider(
+                colliders,
+                "Tree West",
+                new Vector2(-18f, -2f),
+                new Vector2(0f, -0.55f),
+                new Vector2(0.7f, 1.5f));
+            CreateSceneryCollider(
+                colliders,
+                "Tree North",
+                new Vector2(-5f, 10f),
+                new Vector2(0f, -0.55f),
+                new Vector2(0.7f, 1.5f));
+            CreateSceneryCollider(
+                colliders,
+                "Tree South",
+                new Vector2(5f, -10f),
+                new Vector2(0f, -0.55f),
+                new Vector2(0.7f, 1.5f));
+            CreateSceneryCollider(
+                colliders,
+                "Rock West",
+                new Vector2(-8f, -10f),
+                Vector2.zero,
+                new Vector2(1.4f, 0.9f) * 0.85f);
+            CreateSceneryCollider(
+                colliders,
+                "Rock Center",
+                new Vector2(5f, 8f),
+                Vector2.zero,
+                new Vector2(1.1f, 0.8f) * 0.85f);
+            CreateSceneryCollider(
+                colliders,
+                "Rock Shore",
+                new Vector2(12f, -7f),
+                Vector2.zero,
+                new Vector2(1.5f, 0.8f) * 0.85f);
+        }
+
+        private static void CreateSceneryCollider(
+            Transform parent,
+            string name,
+            Vector2 position,
+            Vector2 offset,
+            Vector2 size)
+        {
+            var scenery = CreateGroup(name, parent);
+            scenery.localPosition = position;
+            CreateSolidCollider(scenery, offset, size);
         }
 
         private static void CreateWall(string name, Transform parent, Vector2 center, Vector2 size)
@@ -278,6 +282,10 @@ namespace LakeSafe.Kai.Editor
             if (visualIndex == 0) CreateLifeJacketDock(visual);
             else if (visualIndex == 1) CreateWatcherPicnicArea(visual);
             else CreateRescueRingStation(visual);
+            foreach (var renderer in visual.GetComponentsInChildren<MeshRenderer>())
+            {
+                renderer.sortingOrder = 10;
+            }
 
             if (visualIndex == 0) CreateSolidCollider(landmark.transform, new Vector2(0f, -0.5f), new Vector2(3.6f, 1.3f));
             else if (visualIndex == 1) CreateSolidCollider(landmark.transform, new Vector2(0f, -0.15f), new Vector2(3.6f, 1.45f));
@@ -571,19 +579,6 @@ namespace LakeSafe.Kai.Editor
             rect.anchorMax = anchorMax;
             rect.offsetMin = padding;
             rect.offsetMax = -padding;
-        }
-
-        private static GameObject CreateRotatedQuad(
-            string name,
-            Transform parent,
-            Vector3 position,
-            Vector3 scale,
-            float rotation,
-            Color color)
-        {
-            var quad = CreateQuad(name, parent, position, scale, color);
-            quad.transform.localRotation = Quaternion.Euler(0f, 0f, rotation);
-            return quad;
         }
 
         private static GameObject CreateQuad(
