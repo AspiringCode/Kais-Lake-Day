@@ -171,7 +171,7 @@ namespace LakeSafe.Kai.Tests
             Assert.That(worldCamera.transparencySortMode, Is.EqualTo(TransparencySortMode.CustomAxis));
             Assert.That(worldCamera.transparencySortAxis, Is.EqualTo(Vector3.up));
 
-            var kaiRenderer = SingleObjectNamed("Player").GetComponent<MeshRenderer>();
+            var kaiRenderer = SingleObjectNamed("Player").GetComponent<SpriteRenderer>();
             Assert.That(kaiRenderer.sortingOrder, Is.EqualTo(10));
             AssertTransparent(kaiRenderer);
 
@@ -179,18 +179,9 @@ namespace LakeSafe.Kai.Tests
             Assert.That(highDecoration.sortingOrder, Is.EqualTo(10));
             AssertTransparent(highDecoration);
 
-            AssertLandmarkSorting(
-                "ready-to-go",
-                new[] { "Dock", "Life Jacket Body", "Life Jacket Belt" },
-                new[] { 0, 1, 2 });
-            AssertLandmarkSorting(
-                "eyes-up",
-                new[] { "Bench Left", "Table Top", "Watcher Sign" },
-                new[] { 0, 1, 2 });
-            AssertLandmarkSorting(
-                "help-safely",
-                new[] { "Station Post", "Ring White", "Ring Red", "Ring Center" },
-                new[] { 0, 1, 2, 3 });
+            AssertLandmarkSorting("ready-to-go");
+            AssertLandmarkSorting("eyes-up");
+            AssertLandmarkSorting("help-safely");
         }
 
         [UnityTest]
@@ -210,7 +201,7 @@ namespace LakeSafe.Kai.Tests
                 player.enabled = false;
                 body.position = new Vector2(
                     solid.bounds.min.x - playerCollider.bounds.extents.x - 0.05f,
-                    solid.bounds.center.y);
+                    solid.bounds.center.y - playerCollider.offset.y);
                 body.linearVelocity = Vector2.right * 8f;
                 Physics2D.SyncTransforms();
                 yield return WaitForPhysicsSteps(10);
@@ -283,20 +274,15 @@ namespace LakeSafe.Kai.Tests
                 renderer.name);
         }
 
-        private static void AssertLandmarkSorting(string chapterId, string[] childNames, int[] sortingOrders)
+        private static void AssertLandmarkSorting(string chapterId)
         {
             var visual = GameObject.Find($"World/Landmarks/{chapterId}/Visual");
             var sortingGroup = visual.GetComponent<SortingGroup>();
             Assert.That(sortingGroup, Is.Not.Null, chapterId);
             Assert.That(sortingGroup.sortingOrder, Is.EqualTo(10), chapterId);
-            Assert.That(childNames, Has.Length.EqualTo(sortingOrders.Length), chapterId);
-
-            for (var index = 0; index < childNames.Length; index++)
-            {
-                var renderer = visual.transform.Find(childNames[index]).GetComponent<MeshRenderer>();
-                Assert.That(renderer.sortingOrder, Is.EqualTo(sortingOrders[index]), childNames[index]);
-                AssertTransparent(renderer);
-            }
+            var renderer = visual.transform.Find("Pixel Visual").GetComponent<SpriteRenderer>();
+            Assert.That(renderer.sortingOrder, Is.EqualTo(0), chapterId);
+            AssertTransparent(renderer);
         }
 
         private static void AssertRecapOrder(string recap, params string[] labels)

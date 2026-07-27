@@ -85,7 +85,21 @@ namespace LakeSafe.Kai.Tests
 
             var player = GameObject.Find("Player");
             Assert.That(player.transform.position, Is.EqualTo(new Vector3(-17f, -7f, 0f)));
-            Assert.That(player.GetComponent<MeshRenderer>().sortingOrder, Is.EqualTo(10));
+            var playerRenderer = player.GetComponent<SpriteRenderer>();
+            Assert.That(playerRenderer, Is.Not.Null);
+            Assert.That(playerRenderer.sortingOrder, Is.EqualTo(10));
+            var animator = player.GetComponent<KaiSpriteAnimator>();
+            Assert.That(animator, Is.Not.Null);
+            Assert.That(animator.CurrentFacing, Is.EqualTo(KaiFacing.Down));
+            Assert.That(playerRenderer.sprite.name, Is.EqualTo("DownIdle"));
+            var animatorSerialized = new SerializedObject(animator);
+            foreach (var direction in new[] { "down", "up", "left", "right" })
+            {
+                var frames = animatorSerialized.FindProperty(direction);
+                Assert.That(frames.arraySize, Is.EqualTo(3), direction);
+                for (var frame = 0; frame < frames.arraySize; frame++)
+                    Assert.That(frames.GetArrayElementAtIndex(frame).objectReferenceValue, Is.Not.Null, $"{direction}[{frame}]");
+            }
 
             var follow = Object.FindFirstObjectByType<CameraFollow>();
             Assert.That(follow.UsesBounds, Is.True);
@@ -181,6 +195,9 @@ namespace LakeSafe.Kai.Tests
                     landmark.GetComponentsInChildren<Renderer>(true).Any(renderer => renderer.enabled),
                     Is.True,
                     $"{chapterIds[index]} must have a visible renderer.");
+                var pixelVisual = landmark.transform.Find("Visual/Pixel Visual");
+                Assert.That(pixelVisual, Is.Not.Null, chapterIds[index]);
+                Assert.That(pixelVisual.GetComponent<SpriteRenderer>().sprite, Is.Not.Null, chapterIds[index]);
 
                 var prompt = landmark.transform.Find("Interaction Prompt");
                 var promptText = prompt.Find("Prompt Text").GetComponent(GetTextMeshProType());
@@ -204,6 +221,15 @@ namespace LakeSafe.Kai.Tests
                 Assert.That(trigger.bounds.size.x, Is.GreaterThan(solid.bounds.size.x));
                 Assert.That(trigger.bounds.size.y, Is.GreaterThan(solid.bounds.size.y));
             }
+
+            foreach (var oldName in new[]
+                     {
+                         "Dock", "Life Jacket Body", "Life Jacket Belt", "Bench Left", "Table Top",
+                         "Watcher Sign", "Station Post", "Ring White", "Ring Red", "Ring Center"
+                     })
+                Assert.That(GameObject.Find($"World/Landmarks/ready-to-go/Visual/{oldName}") ??
+                            GameObject.Find($"World/Landmarks/eyes-up/Visual/{oldName}") ??
+                            GameObject.Find($"World/Landmarks/help-safely/Visual/{oldName}"), Is.Null, oldName);
 
             foreach (var treeName in new[] { "Tree Northwest", "Tree West", "Tree North", "Tree South" })
             {
