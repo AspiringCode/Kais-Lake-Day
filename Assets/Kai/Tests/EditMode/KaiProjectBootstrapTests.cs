@@ -167,6 +167,7 @@ namespace LakeSafe.Kai.Tests
 
             AssertGeneratedEndingCatalog();
             AssertGeneratedEpilogue(ui.transform.Find("Badge Content").GetComponent<RectTransform>());
+            AssertReplayWiring(ui.transform);
 
             foreach (var propertyName in new[]
                      {
@@ -380,6 +381,24 @@ namespace LakeSafe.Kai.Tests
 
             canvasRect.sizeDelta = originalSize;
             canvas.renderMode = originalMode;
+        }
+
+        private static void AssertReplayWiring(Transform ui)
+        {
+            var campaignReplay = ui.GetComponents<MonoBehaviour>()
+                .SingleOrDefault(component => component.GetType().Name == "CampaignReplay");
+            Assert.That(campaignReplay, Is.Not.Null);
+
+            var epilogueReplay = ui.Find("Badge Content/Replay").GetComponent<Button>();
+            Assert.That(epilogueReplay.onClick.GetPersistentEventCount(), Is.EqualTo(1));
+            Assert.That(epilogueReplay.onClick.GetPersistentTarget(0), Is.SameAs(campaignReplay));
+            Assert.That(epilogueReplay.onClick.GetPersistentMethodName(0), Is.EqualTo("Replay"));
+
+            var narrationReplay = ui.Find("Story Bubble/Replay Button").GetComponent<Button>();
+            var dialogue = ui.GetComponent<DialoguePanel>();
+            Assert.That(narrationReplay.onClick.GetPersistentEventCount(), Is.EqualTo(1));
+            Assert.That(narrationReplay.onClick.GetPersistentTarget(0), Is.SameAs(dialogue));
+            Assert.That(narrationReplay.onClick.GetPersistentMethodName(0), Is.EqualTo("ReplayNarration"));
         }
 
         private static void AssertEpilogueLayoutAtSize(RectTransform badgeContent, Vector2 size)

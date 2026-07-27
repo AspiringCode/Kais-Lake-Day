@@ -658,6 +658,7 @@ namespace LakeSafe.Kai.Editor
             var choices = ui.AddComponent<ChoicePanel>();
             var presenter = ui.AddComponent<StoryBubblePresenter>();
             var badge = ui.AddComponent<BadgeScreen>();
+            var campaignReplay = ui.AddComponent<CampaignReplay>();
             var mute = ui.AddComponent<MuteToggle>();
 
             dialogue.Configure(director, caption);
@@ -690,6 +691,7 @@ namespace LakeSafe.Kai.Editor
             UnityEventTools.AddPersistentListener(replayButton.onClick, dialogue.ReplayNarration);
             UnityEventTools.AddPersistentListener(recapToggle.onClick, badge.ToggleRecap);
             UnityEventTools.AddPersistentListener(continueExploringButton.onClick, badge.Dismiss);
+            UnityEventTools.AddPersistentListener(endingReplayButton.onClick, campaignReplay.Replay);
 
             bubble.gameObject.SetActive(false);
             choiceTemplate.gameObject.SetActive(false);
