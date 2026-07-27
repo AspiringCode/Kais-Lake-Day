@@ -25,6 +25,13 @@ namespace LakeSafe.Kai
             var highestCount = themeCounts.Max(group => group.Count);
             var leadingThemes = themeCounts.Where(group => group.Count == highestCount).ToArray();
             var theme = leadingThemes.Length == 1 ? leadingThemes[0].Theme : EndingTheme.None;
+            var outcome = theme switch
+            {
+                EndingTheme.Prepared => EndingOutcome.PreparedProtector,
+                EndingTheme.Steward => EndingOutcome.ThoughtfulLakeSteward,
+                EndingTheme.Guide => EndingOutcome.HelpfulTrailGuide,
+                _ => EndingOutcome.LakeSafeChampion
+            };
 
             var content = theme switch
             {
@@ -33,7 +40,7 @@ namespace LakeSafe.Kai
                 EndingTheme.Guide => ("Helpful Trail Guide", "Kai communicated clearly and helped others choose safer actions."),
                 _ => ("LakeSafe Champion", "Kai balanced preparation, awareness, and helpful leadership all day.")
             };
-            return new CampaignEnding(theme, content.Item1, content.Item2, copy);
+            return new CampaignEnding(outcome, theme, content.Item1, content.Item2, copy);
         }
     }
 }

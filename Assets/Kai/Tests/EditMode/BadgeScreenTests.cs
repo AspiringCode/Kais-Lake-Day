@@ -30,6 +30,7 @@ namespace LakeSafe.Kai.Tests
             var summary = CreateText("Summary");
             var recap = CreateText("Recap");
             var ending = new CampaignEnding(
+                EndingOutcome.PreparedProtector,
                 EndingTheme.Prepared,
                 "Prepared Protector",
                 "Kai planned ahead and made choices that help everyone arrive ready.",

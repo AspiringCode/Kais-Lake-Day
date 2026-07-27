@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 
 namespace LakeSafe.Kai.Tests
@@ -48,6 +49,27 @@ namespace LakeSafe.Kai.Tests
             Assert.That(ending.Title, Is.EqualTo("LakeSafe Champion"));
         }
 
+        [TestCase(EndingTheme.Prepared, EndingOutcome.PreparedProtector)]
+        [TestCase(EndingTheme.Steward, EndingOutcome.ThoughtfulLakeSteward)]
+        [TestCase(EndingTheme.Guide, EndingOutcome.HelpfulTrailGuide)]
+        public void ResolveMapsUniqueLeaderToExplicitOutcome(
+            EndingTheme theme,
+            EndingOutcome expected)
+        {
+            var ending = EndingResolver.Resolve(true, DominantHistory(theme));
+
+            Assert.That(ending.Outcome, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void ResolveMapsTieToChampionWithoutTreatingItAsUnresolved()
+        {
+            var ending = EndingResolver.Resolve(true, TiedHistory());
+
+            Assert.That(ending.Outcome, Is.EqualTo(EndingOutcome.LakeSafeChampion));
+            Assert.That(ending.Theme, Is.EqualTo(EndingTheme.None));
+        }
+
         [Test]
         public void ResolveRejectsIncompleteCampaign()
         {
@@ -67,5 +89,24 @@ namespace LakeSafe.Kai.Tests
                 "chapter",
                 beatId,
                 new StoryChoice($"choice-{beatId}", "Choice", true, "Feedback", theme));
+
+        private static IEnumerable<SafeChoiceRecord> DominantHistory(EndingTheme theme)
+        {
+            var other = theme == EndingTheme.Prepared
+                ? EndingTheme.Steward
+                : EndingTheme.Prepared;
+            return new[]
+            {
+                Record(theme, "lead-1"),
+                Record(theme, "lead-2"),
+                Record(other, "other")
+            };
+        }
+
+        private static IEnumerable<SafeChoiceRecord> TiedHistory() => new[]
+        {
+            Record(EndingTheme.Prepared, "prepared"),
+            Record(EndingTheme.Steward, "steward")
+        };
     }
 }
