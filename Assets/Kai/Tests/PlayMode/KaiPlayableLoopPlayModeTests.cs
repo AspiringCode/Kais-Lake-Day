@@ -152,7 +152,7 @@ namespace LakeSafe.Kai.Tests
         }
 
         [UnityTest]
-        public IEnumerator GeneratedEpilogueKeepsEveryPresentationClearOfOverlayControls()
+        public IEnumerator GeneratedEpilogueUsesFullScreenHeroBehindVisibleOverlayControls()
         {
             if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
             {
@@ -167,7 +167,8 @@ namespace LakeSafe.Kai.Tests
             var badge = SingleComponent<BadgeScreen>();
             var player = SingleComponent<PlayerController>();
             var content = SingleObjectNamed("Badge Content").GetComponent<RectTransform>();
-            var hero = content.Find("Hero Illustration/Hero Artwork").GetComponent<Image>();
+            var heroFrame = content.Find("Hero Illustration").GetComponent<RectTransform>();
+            var hero = heroFrame.Find("Hero Artwork").GetComponent<Image>();
             var title = content.Find("Ending Title").GetComponent<RectTransform>();
             var nameplate = content.Find("Kai Nameplate").GetComponent<RectTransform>();
             var line = content.Find("Cinematic Line").GetComponent<RectTransform>();
@@ -252,10 +253,14 @@ namespace LakeSafe.Kai.Tests
                         Assert.That(recapPanel.gameObject.activeSelf, Is.False);
                         Assert.That(player.ControlsEnabled, Is.False);
 
+                        Assert.That(MatchesBounds(heroFrame, content), Is.True,
+                            $"Hero Illustration must fill Badge Content at {Screen.width}x{Screen.height}.");
+                        Assert.That(Covers(hero.rectTransform, heroFrame), Is.True,
+                            $"{item.Sprite} must cover the full Hero Illustration frame at {Screen.width}x{Screen.height}.");
+
                         foreach (var rect in new[]
                                  {
-                                     title, hero.rectTransform, nameplate, line, toggle, recapPanel,
-                                     continueButton, replayButton
+                                     title, nameplate, line, toggle, recapPanel, continueButton, replayButton
                                  })
                         {
                             Assert.That(
@@ -270,10 +275,26 @@ namespace LakeSafe.Kai.Tests
                                  })
                         {
                             Assert.That(
-                                Overlaps(hero.rectTransform, overlay),
-                                Is.False,
-                                $"{overlay.name} must not cover {item.Sprite} at {Screen.width}x{Screen.height}.");
+                                RendersAbove(overlay, hero),
+                                Is.True,
+                                $"{overlay.name} must render above {item.Sprite} at {Screen.width}x{Screen.height}.");
                         }
+
+                        AssertVisible(title);
+                        AssertVisible(nameplate);
+                        AssertVisible(line);
+                        AssertButtonIsUsable(toggle);
+                        AssertButtonIsUsable(continueButton);
+                        AssertButtonIsUsable(replayButton);
+
+                        toggle.GetComponent<Button>().onClick.Invoke();
+                        Canvas.ForceUpdateCanvases();
+                        yield return null;
+
+                        Assert.That(recapPanel.gameObject.activeSelf, Is.True);
+                        AssertVisible(recapPanel);
+                        Assert.That(recapPanel.GetComponent<ScrollRect>().enabled, Is.True);
+                        Assert.That(RendersAbove(recapPanel, hero), Is.True);
 
                         badge.Dismiss();
                     }
@@ -411,6 +432,55 @@ namespace LakeSafe.Kai.Tests
             second.GetWorldCorners(secondCorners);
             return firstCorners[0].x < secondCorners[2].x && firstCorners[2].x > secondCorners[0].x &&
                    firstCorners[0].y < secondCorners[2].y && firstCorners[2].y > secondCorners[0].y;
+        }
+
+        private static bool MatchesBounds(RectTransform first, RectTransform second)
+        {
+            var firstCorners = new Vector3[4];
+            var secondCorners = new Vector3[4];
+            first.GetWorldCorners(firstCorners);
+            second.GetWorldCorners(secondCorners);
+            const float tolerance = 0.01f;
+            return Vector3.Distance(firstCorners[0], secondCorners[0]) <= tolerance &&
+                   Vector3.Distance(firstCorners[2], secondCorners[2]) <= tolerance;
+        }
+
+        private static bool Covers(RectTransform cover, RectTransform covered)
+        {
+            var coverCorners = new Vector3[4];
+            var coveredCorners = new Vector3[4];
+            cover.GetWorldCorners(coverCorners);
+            covered.GetWorldCorners(coveredCorners);
+            const float tolerance = 0.01f;
+            return coverCorners[0].x <= coveredCorners[0].x + tolerance &&
+                   coverCorners[0].y <= coveredCorners[0].y + tolerance &&
+                   coverCorners[2].x >= coveredCorners[2].x - tolerance &&
+                   coverCorners[2].y >= coveredCorners[2].y - tolerance;
+        }
+
+        private static bool RendersAbove(RectTransform overlay, Graphic hero)
+        {
+            var overlayGraphic = overlay.GetComponent<Graphic>();
+            Assert.That(overlayGraphic, Is.Not.Null, $"Expected {overlay.name} to have a UI Graphic.");
+            return overlay.GetSiblingIndex() > hero.transform.parent.GetSiblingIndex() &&
+                   overlayGraphic.canvasRenderer.absoluteDepth > hero.canvasRenderer.absoluteDepth;
+        }
+
+        private static void AssertVisible(RectTransform rect)
+        {
+            var graphic = rect.GetComponent<Graphic>();
+            Assert.That(graphic, Is.Not.Null, $"Expected {rect.name} to have a UI Graphic.");
+            Assert.That(rect.gameObject.activeInHierarchy, Is.True, $"{rect.name} must be active.");
+            Assert.That(graphic.enabled, Is.True, $"{rect.name} graphic must be enabled.");
+            Assert.That(graphic.color.a, Is.GreaterThan(0f), $"{rect.name} must be visible.");
+        }
+
+        private static void AssertButtonIsUsable(RectTransform rect)
+        {
+            AssertVisible(rect);
+            var button = rect.GetComponent<Button>();
+            Assert.That(button, Is.Not.Null, $"Expected {rect.name} to have a Button.");
+            Assert.That(button.interactable, Is.True, $"{rect.name} must remain interactable.");
         }
 
         private static void AssertTransparent(Renderer renderer)
