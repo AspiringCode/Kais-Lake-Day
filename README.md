@@ -1,5 +1,10 @@
 # Kai's Lake Day
-# THE WEBSITE IS COMPLETELY AI GENERATED; I TOLD IT TO COMPILE THE GAME FROM UNITY USING WEBGL
+
+[Play Kai’s Lake Day](https://kais-lake-day.vercel.app/)
+
+## AI disclosure
+
+I used AI to generate images for Kai’s Lake Day. The website that hosts the game was also AI-generated. I asked the AI to build the Unity game for WebGL.
 
 Unity/WebGL foundation for the first LakeSafe Initiative water-safety game. The current milestone is a tested pixel-art playable campaign with three learning stages: Ready to Go, Eyes Up, and Help Safely.
 
